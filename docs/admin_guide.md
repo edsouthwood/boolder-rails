@@ -840,13 +840,15 @@ The location editor lets you set GPS coordinates for unlocated problems directly
 3. **Drag** a problem name from the sidebar and **drop** it onto the map at the correct position — the pin is placed and the location is saved instantly
 4. Once placed, the problem disappears from the sidebar and a green marker appears on the map
 5. **Reposition** an already-placed problem by dragging its marker to a new position — saves on release
-6. **Amber dashed** markers are locations estimated from a photo (see [Topo workbench](#topo-workbench)). Drag each into its real spot and it turns to a normal marker. The legend under the map counts how many are left. Changing a problem's coordinates on its edit page also counts as placing it
+6. **Amber dashed** markers are estimated locations: from a photo (see [Topo workbench](#topo-workbench)) or from the problem's boulder (below). Drag each into its real spot and it turns to a normal marker. The legend under the map counts how many are left. Changing a problem's coordinates on its edit page also counts as placing it
 
-Problems already on a photo but with no location can be given estimates in one go (dry run first, lists what it would do):
+**Estimates from the boulder.** When a boulder gets an outline (drawn, or a placeholder made at its pin) or a map pin, its problems with no location get an estimated one from it: on the outline near the pin (anywhere on the outline when it has no pin), or round the pin when the boulder isn't drawn yet. They're spread about 2 m apart along the outline, and once a small outline is full the rest go in a little spiral inside it. When an outline is moved or reshaped, its estimated problems move onto the new outline from where they were, so they don't get left where a placeholder used to be; problems placed by hand never move. Moving only a pin doesn't move estimates. Estimated problems show on the public site like any other, so drag them into place when you can.
+
+Unlocated problems can be given estimates in one go, from their photo first, else from their boulder's outline or pin (dry run first, lists what it would do; spots for several problems on one boulder are only approximate in a dry run):
 
 ```bash
 bin/rails problems:estimate_locations            # dry run; add AREA=bonehill for one area
-bin/rails problems:estimate_locations APPLY=1    # save
+bin/rails problems:estimate_locations APPLY=1    # save (AUDIT_AS=name sets who the audit log shows)
 ```
 
 ### Bulk-clearing bad locations
