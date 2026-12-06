@@ -27,6 +27,7 @@ Rails.application.routes.draw do
       get  "map-editor",     to: "problems#map_editor",   as: :map_editor
       get  "boulder-editor", to: "boulders#editor",       as: :boulder_editor
       post "boulders",       to: "boulders#create",       as: :boulders
+      post "boulders/placeholders", to: "boulders#placeholders", as: :boulder_placeholders
       get  "boulders",       to: "boulders#index"
       get  "problem-list",         to: "problem_lists#new",     as: :problem_list
       post "problem-list/preview", to: "problem_lists#preview", as: :problem_list_preview

@@ -9,7 +9,7 @@ export default class extends Controller {
     'status', 'count', 'countSuffix', 'boulderList', 'basemapBtn', 'attribution',
     'toggleProblemsBtn', 'lidarBtn', 'lidarOpacity',
     'suggestBtn', 'suggestStatus', 'useLidarBtn', 'addAllBtn',
-    'nameInput', 'nameOptions', 'nameOptionsBox', 'unplacedSection', 'unplacedList',
+    'nameInput', 'nameOptions', 'nameOptionsBox', 'unplacedSection', 'unplacedList', 'placeholdersBtn',
     'hideBtn', 'hiddenNote', 'removePointBtn',
     'imageInput', 'imageChooseBtn', 'imageControls', 'imageOpacity', 'imageAdjustBtn',
     'imageFindBtn', 'imageFindStatus', 'imageAddAllBtn', 'imageGap', 'imageInk',
@@ -17,6 +17,7 @@ export default class extends Controller {
   static values = {
     geojsonUrl: String,
     createUrl: String,
+    placeholdersUrl: String,
     updateUrlTemplate: String,
     deleteUrlTemplate: String,
     visibilityUrlTemplate: String,
@@ -61,6 +62,8 @@ export default class extends Controller {
       container: this.mapContainerTarget,
       style: {
         version: 8,
+        // For the boulder name labels. OpenFreeMap only serves Noto Sans.
+        glyphs: 'https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf',
         sources: {
           satellite: {
             type: 'raster',
@@ -175,7 +178,36 @@ export default class extends Controller {
         ],
         'line-width': 2,
       },
-      filter: ['==', ['geometry-type'], 'Polygon'],
+      filter: ['all', ['==', ['geometry-type'], 'Polygon'], ['!', ['boolean', ['get', 'placeholder'], false]]],
+    })
+
+    // Placeholders (made at a map pin, not traced yet): dashed sky blue until reshaped
+    this.map.addLayer({
+      id: 'boulders-placeholder-outline',
+      type: 'line',
+      source: 'boulders',
+      paint: {
+        'line-color': ['case', ['boolean', ['feature-state', 'selected'], false], '#1d4ed8', '#0ea5e9'],
+        'line-width': 2,
+        'line-dasharray': [2, 1.5],
+      },
+      filter: ['all', ['==', ['geometry-type'], 'Polygon'], ['boolean', ['get', 'placeholder'], false]],
+    })
+
+    // Names of the outlines that have one
+    this.map.addLayer({
+      id: 'boulder-labels',
+      type: 'symbol',
+      source: 'boulders',
+      filter: ['all', ['==', ['geometry-type'], 'Polygon'], ['to-boolean', ['get', 'name']]],
+      layout: {
+        'text-field': ['get', 'name'],
+        'text-font': ['Noto Sans Bold'],
+        'text-size': 12,
+        'text-max-width': 8,
+        'text-optional': true,
+      },
+      paint: { 'text-color': '#fff', 'text-halo-color': 'rgba(0,0,0,0.75)', 'text-halo-width': 1.5 },
     })
 
     // Draw preview source (LineString drawn mid-trace)
@@ -754,6 +786,12 @@ export default class extends Controller {
         this.crossingMarker?.remove()
         this.originalRing = [...coordinates, coordinates[0]]
         this.dirty = false
+        const feature = this.bouldersGeoJSON.features.find(f => f.properties.boulderId == this.selectedBoulderId)
+        if (feature && feature.properties.placeholder && !data.placeholder) {
+          feature.properties.placeholder = false
+          this.map.getSource('boulders').setData(this.bouldersGeoJSON)
+          this.renderBoulderList()
+        }
         this.showSelectedStatus()
         this.showToast(`Boulder #${this.selectedBoulderId} saved`)
       })
@@ -858,6 +896,10 @@ export default class extends Controller {
       if (f.properties.hidden) {
         row.classList.add('text-gray-400')
         row.append(this.element_('span', 'ml-1 text-xs text-amber-700', 'hidden'))
+      }
+      if (f.properties.placeholder) {
+        row.append(this.element_('span', 'ml-1 text-xs text-sky-600', 'placeholder'))
+        row.title = 'Made at a map pin: reshape it to the real rock'
       }
       row.dataset.boulderId = f.properties.boulderId
       row.dataset.action = 'click->admin-boulder-editor#sidebarClick'
@@ -968,7 +1010,10 @@ export default class extends Controller {
           this.renderUnplaced()
         }
         const feature = this.bouldersGeoJSON.features.find(f => f.properties.boulderId == boulderId)
-        if (feature) feature.properties.name = data.name || null
+        if (feature) {
+          feature.properties.name = data.name || null
+          this.map.getSource('boulders').setData(this.bouldersGeoJSON) // its label
+        }
         const absorbed = this.unplaced.find(u => u.id === data.absorbed_id)
         if (absorbed) {
           this.unplaced = this.unplaced.filter(u => u.id !== absorbed.id)
@@ -990,6 +1035,9 @@ export default class extends Controller {
   renderUnplaced() {
     this.unplacedSectionTarget.classList.toggle('hidden', this.unplaced.length === 0)
     this.renderPins()
+    const pinned = this.pinsForPlaceholders().length
+    this.placeholdersBtnTarget.classList.toggle('hidden', pinned === 0)
+    this.placeholdersBtnTarget.textContent = `Placeholder outlines at ${pinned} pin${pinned === 1 ? '' : 's'}`
     this.unplacedListTarget.replaceChildren(...this.unplaced.map(u => {
       const row = this.element_('button', 'block w-full text-left py-0.5 text-gray-700 hover:text-granite-dark', u.name)
       row.type = 'button'
@@ -1006,6 +1054,58 @@ export default class extends Controller {
 
   placeClick(e) {
     this.startPlacing(parseInt(e.currentTarget.dataset.boulderId, 10))
+  }
+
+  // A small dashed outline at every pin, so those boulders (and their problems) are on the map
+  // before anyone traces them. Pins already inside an outline are skipped and listed.
+  async makePlaceholders() {
+    const pinned = this.pinsForPlaceholders()
+    if (!pinned.length || this.state === 'drawing') return
+    if (!confirm(`Put a small placeholder outline (about 6 m across) at each of the ${pinned.length} pins?\n\n` +
+      'They show on the public map with their names and problems. They stay dashed here until you reshape them to the rock.')) return
+
+    const csrfToken = document.querySelector('meta[name="csrf-token"]')?.content
+    let data
+    try {
+      const response = await fetch(this.placeholdersUrlValue, {
+        method: 'POST',
+        headers: { 'Accept': 'application/json', 'X-CSRF-Token': csrfToken },
+      })
+      data = await response.json()
+    } catch {
+      return this.showToast('Network error: no placeholders made', true)
+    }
+    if (data.error) return this.showToast(data.error, true)
+
+    data.made.forEach(b => {
+      this.bouldersGeoJSON.features.push({
+        type: 'Feature',
+        id: b.id,
+        properties: { boulderId: b.id, name: b.name, placeholder: true },
+        geometry: { type: 'Polygon', coordinates: [b.coordinates] },
+      })
+    })
+    data.skipped.forEach(s => this.skippedPins.add(s.id))
+    const made = new Set(data.made.map(b => b.id))
+    this.unplaced = this.unplaced.filter(u => !made.has(u.id))
+    this.map.getSource('boulders').setData(this.bouldersGeoJSON)
+    this.updateCount(this.bouldersGeoJSON.features.length)
+    this.renderBoulderList()
+    this.renderUnplaced()
+
+    this.showToast(`${data.made.length} placeholder${data.made.length === 1 ? '' : 's'} made`)
+    // Still on the "Not on the map yet" list: name the outline its pin is in, or draw it
+    if (data.skipped.length) {
+      alert(`No placeholder for ${data.skipped.length === 1 ? 'this pin' : 'these pins'}: already inside an outline.\n\n` +
+        data.skipped.map(s => `• ${s.name}: inside ${s.inside}`).join('\n') +
+        '\n\nIf that outline is the boulder, select it and give it the name. Otherwise draw it.')
+    }
+  }
+
+  // Pins that would get a placeholder: not ones already found inside an outline
+  pinsForPlaceholders() {
+    this.skippedPins ||= new Set()
+    return this.unplaced.filter(u => u.lat != null && !this.skippedPins.has(u.id))
   }
 
   // Pins for listed names that have an approximate location (from a map-points import) but

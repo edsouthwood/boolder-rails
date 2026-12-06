@@ -40,6 +40,14 @@ class Boulder < ApplicationRecord
     where("ST_DWithin(boulders.polygon::geometry, ST_GeomFromText(?, 4326), ?)", point.as_text, TOLERANCE)
   }
 
+  # A placeholder is a small stand-in outline made at a map pin. It stops being one once its
+  # outline is reshaped; dragging it whole to the right spot keeps it a placeholder.
+  before_save :clear_placeholder_when_reshaped, if: -> { placeholder? && polygon_changed? && !placeholder_changed? }
+
+  # Corners and size of a placeholder outline: an octagon about 6 m across
+  PLACEHOLDER_METRES = 3
+  PLACEHOLDER_CORNERS = 8
+
   after_save -> { Boulder.recompute_topos_later(boulder_ids: [ id ]) }, if: :saved_change_to_polygon?
   after_save :claim_problems_on_outline, if: :saved_change_to_polygon?
 
@@ -49,6 +57,25 @@ class Boulder < ApplicationRecord
 
   def placed?
     polygon.present?
+  end
+
+  # An octagon around a point, for a boulder known only by its map pin
+  def self.placeholder_polygon(point, metres: PLACEHOLDER_METRES)
+    lat_step = metres / 111_320.0
+    lon_step = lat_step / Math.cos(point.y * Math::PI / 180)
+    corners = (0...PLACEHOLDER_CORNERS).map do |i|
+      angle = 2 * Math::PI * i / PLACEHOLDER_CORNERS
+      FACTORY.point(point.x + lon_step * Math.cos(angle), point.y + lat_step * Math.sin(angle))
+    end
+    FACTORY.polygon(FACTORY.linear_ring(corners + [ corners.first ]))
+  end
+
+  # Gives a listed boulder with a map pin a placeholder outline at the pin
+  def place_at_pin!
+    raise ArgumentError, "#{display_name} is already on the map" if placed?
+    raise ArgumentError, "#{display_name} has no map pin" if location.nil?
+
+    update!(polygon: Boulder.placeholder_polygon(location), placeholder: true)
   end
 
   # Takes over another boulder (usually an unplaced name from a problem list): its problems,
@@ -112,6 +139,23 @@ class Boulder < ApplicationRecord
     return if ids.empty?
 
     ActiveRecord.after_all_transactions_commit { RecomputeBoulderToposJob.perform_later(ids) }
+  end
+
+  def clear_placeholder_when_reshaped
+    self.placeholder = false unless moved_whole?(polygon_was, polygon)
+  end
+
+  # The same corners, all shifted by the same amount (the editor's drag-whole-outline handle)
+  def moved_whole?(before, after)
+    return false if before.nil? || after.nil?
+
+    old_points = before.exterior_ring.points
+    new_points = after.exterior_ring.points
+    return false unless old_points.size == new_points.size
+
+    dx = new_points.first.x - old_points.first.x
+    dy = new_points.first.y - old_points.first.y
+    old_points.zip(new_points).all? { |o, n| (n.x - o.x - dx).abs < 1e-9 && (n.y - o.y - dy).abs < 1e-9 }
   end
 
   # Located problems on this outline that have no boulder yet now belong to it. Problems
