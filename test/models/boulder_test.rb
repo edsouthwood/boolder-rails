@@ -169,4 +169,83 @@ class BoulderTest < ActiveSupport::TestCase
     listed.destroy!
     assert_nil problem.reload.boulder_id
   end
+
+  # Metres from a problem's spot to the boulder's outline (0 when on or inside it)
+  def metres_off(boulder, problem)
+    Boulder.where(id: boulder.id).pick(Arel.sql(Boulder.sanitize_sql_array([
+      "ST_Distance(ST_ExteriorRing(polygon::geometry)::geography, ST_GeogFromText(?))", "SRID=4326;#{problem.location.as_text}"
+    ])))
+  end
+
+  def assert_spread(boulder, problems)
+    problems.map(&:location).combination(2).each { |a, b| assert_operator boulder.metres_between(a, b), :>=, 1 }
+  end
+
+  test "drawing an outline gives its unlocated problems estimated spots spread along it" do
+    boulder = @area.boulders.create!(name: "Cracked Boulder")
+    listed = 3.times.map { |i| @area.problems.create!(steepness: "wall", name: "Listed #{i}", boulder: boulder) }
+    assert listed.all? { |p| p.reload.location.nil? }, "a name alone has nothing to go on"
+
+    boulder.update!(polygon: square)
+
+    listed.each(&:reload)
+    assert listed.all?(&:location_estimated?)
+    listed.each { |p| assert_operator metres_off(boulder, p), :<, 0.5 }
+    assert_spread(boulder, listed)
+  end
+
+  test "a map pin gives a boulder's unlocated problems spots round it, and hand-placed ones never move" do
+    boulder = @area.boulders.create!(name: "Pinned")
+    placed = @area.problems.create!(steepness: "wall", name: "Placed", boulder: boulder, lat: LAT + 0.001, lon: LON)
+    listed = 2.times.map { |i| @area.problems.create!(steepness: "wall", name: "Listed #{i}", boulder: boulder) }
+    pin = FACTORY.point(LON, LAT)
+
+    boulder.update!(location: pin)
+
+    listed.each(&:reload)
+    assert listed.all?(&:location_estimated?)
+    listed.each { |p| assert_operator boulder.metres_between(p.location, pin), :<, 3 }
+    assert_spread(boulder, listed)
+    assert_equal LAT + 0.001, placed.reload.lat
+    assert_not placed.location_estimated?
+  end
+
+  test "a boulder's pin is used on its outline, and a crowded small outline still spreads its problems" do
+    boulder = @area.boulders.create!(name: "Busy", location: FACTORY.point(LON, LAT))
+    listed = 25.times.map { |i| @area.problems.create!(steepness: "wall", name: "Listed #{i}", boulder: boulder) }
+
+    boulder.place_at_pin!
+
+    listed.each(&:reload)
+    assert listed.all?(&:location_estimated?)
+    assert_spread(boulder, listed)
+    listed.each { |p| assert_operator boulder.metres_between(p.location, boulder.location), :<, 12 }
+  end
+
+  test "moving an outline takes its estimated problems with it; hand-placed ones stay" do
+    boulder = @area.boulders.create!(name: "Placeholder", location: FACTORY.point(LON, LAT))
+    listed = 2.times.map { |i| @area.problems.create!(steepness: "wall", name: "Listed #{i}", boulder: boulder) }
+    boulder.place_at_pin!
+    by_hand = listed.first.reload
+    by_hand.update!(location: FACTORY.point(by_hand.lon, by_hand.lat + 0.00001)) # dragged a little
+    assert_not by_hand.location_estimated?
+    hand_spot = by_hand.location
+
+    boulder.update!(polygon: square(LON + 0.0002)) # dragged about 14 m east
+
+    estimated = listed.last.reload
+    assert estimated.location_estimated?
+    assert_operator metres_off(boulder, estimated), :<, 0.5
+    assert_equal hand_spot, by_hand.reload.location
+  end
+
+  test "a problem already located is left alone when its boulder is drawn" do
+    boulder = @area.boulders.create!(name: "Drawn later")
+    problem = @area.problems.create!(steepness: "wall", name: "Placed", boulder: boulder, lat: LAT + 0.01, lon: LON)
+
+    boulder.update!(polygon: square)
+
+    assert_equal LAT + 0.01, problem.reload.lat
+    assert_not problem.location_estimated?
+  end
 end

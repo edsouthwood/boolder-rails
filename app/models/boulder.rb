@@ -1,4 +1,6 @@
 class Boulder < ApplicationRecord
+  include SpreadsEstimates
+
   belongs_to :area
   # Problems on this boulder: set by a problem-list import, by hand, or filled in when a
   # located problem sits on the outline. Independent of location, so unlocated problems count.
@@ -50,6 +52,7 @@ class Boulder < ApplicationRecord
 
   after_save -> { Boulder.recompute_topos_later(boulder_ids: [ id ]) }, if: :saved_change_to_polygon?
   after_save :claim_problems_on_outline, if: :saved_change_to_polygon?
+  after_save :estimate_problem_locations, if: -> { saved_change_to_polygon? || saved_change_to_location? }
 
   def display_name
     name.presence || "Boulder ##{id}"
@@ -76,6 +79,43 @@ class Boulder < ApplicationRecord
     raise ArgumentError, "#{display_name} has no map pin" if location.nil?
 
     update!(polygon: Boulder.placeholder_polygon(location), placeholder: true)
+  end
+
+  # Gives a problem on this boulder with no location an estimated one from the boulder
+  # (see estimated_location_for) and flags it, like Topo#estimate_location!. Returns
+  # whether it was located.
+  def estimate_location!(problem, cursor: nil)
+    return false if problem.location.present? || problem.boulder_id != id
+
+    point = estimated_location_for(problem, cursor: cursor)
+    point.present? && problem.update(location: point, location_estimated: true)
+  end
+
+  # Where a problem on this boulder goes when nothing better (a photo) says: on the outline
+  # near the map pin (or anywhere on it when the pin is off the outline or there's none),
+  # else round the pin when the boulder isn't drawn yet. Problems are spread 2 m apart along
+  # the outline, skipping spots another problem has; once the outline is full they go in a
+  # small spiral round the same spot. near: start from this point instead (it must be
+  # within MATCH_METRES of the outline). cursor: a hash shared across calls, so a batch
+  # doesn't search the taken spots again for each problem. Nil when the boulder has neither
+  # outline nor pin.
+  def estimated_location_for(problem, near: nil, cursor: nil)
+    anchor = near || estimate_anchor
+    return if anchor.nil?
+
+    cursor ||= {}
+    cursor[:outline] ||= 0
+    cursor[:round] ||= placed? ? 1 : 0 # on a drawn boulder the anchor itself is inside the outline
+    while placed? && cursor[:outline] < MAX_SPREAD_TRIES
+      point = spread_along_outline(self, anchor, cursor[:outline]) or break
+      cursor[:outline] += 1
+      return point unless spot_taken?(point, problem)
+    end
+    loop do
+      point = spread_round(anchor, cursor[:round])
+      cursor[:round] += 1
+      return point unless spot_taken?(point, problem) && cursor[:round] < MAX_SPREAD_TRIES * 3
+    end
   end
 
   # Takes over another boulder (usually an unplaced name from a problem list): its problems,
@@ -164,6 +204,29 @@ class Boulder < ApplicationRecord
   def mercator(point)
     lat = point.y * Math::PI / 180
     [ EARTH_METRES * point.x * Math::PI / 180, EARTH_METRES * Math.log(Math.tan(Math::PI / 4 + lat / 2)) ]
+  end
+
+  # The boulder's problems with no location get an estimated one from it, now that it has
+  # an outline or pin. When the outline changes (drawn, placed at its pin, dragged whole or
+  # reshaped), estimated problems on it are moved onto the new outline, starting from where
+  # each was, so they don't sit where the boulder used to be. Hand-placed ones never move.
+  def estimate_problem_locations
+    cursor = {}
+    placed_now = problems.without_location.order(:id).select { |problem| estimate_location!(problem, cursor: cursor) }
+    return unless saved_change_to_polygon? && placed?
+
+    problems.with_location.where(location_estimated: true).where.not(id: placed_now).order(:id).each do |problem|
+      point = (estimated_location_for(problem, near: problem.location) if spread_along_outline(self, problem.location, 0)) ||
+        estimated_location_for(problem, cursor: cursor)
+      problem.move_estimate!(point) unless point.nil? || metres_between(point, problem.location) < 0.5
+    end
+  end
+
+  def estimate_anchor
+    return location unless placed?
+    return location if location && spread_along_outline(self, location, 0)
+
+    FACTORY.parse_wkt(Boulder.where(id: id).pick(Arel.sql("ST_AsText(ST_PointOnSurface(polygon::geometry))")))
   end
 
   # Located problems on this outline that have no boulder yet now belong to it. Problems
