@@ -10,7 +10,7 @@ gem "pg_search"
 gem "activerecord-postgis-adapter", "~> 11.1"
 gem "aws-sdk-s3"
 gem "image_processing", "~> 2.0", ">= 2.0.3"
-gem "ruby-vips" # image_processing 2 no longer pulls it in; Active Storage variants use vips
+gem "ruby-vips", require: false # image_processing 2 no longer pulls it in; loaded by config/initializers/vips.rb
 gem "propshaft"
 gem "importmap-rails"
 gem "turbo-rails"
