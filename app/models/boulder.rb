@@ -145,17 +145,25 @@ class Boulder < ApplicationRecord
     self.placeholder = false unless moved_whole?(polygon_was, polygon)
   end
 
-  # The same corners, all shifted by the same amount (the editor's drag-whole-outline handle)
+  # The same corners, all shifted by the same amount: the editor's drag-whole-outline handle,
+  # which moves them in screen pixels, so compared on the web map's (Mercator) grid, to 1 cm
   def moved_whole?(before, after)
     return false if before.nil? || after.nil?
 
-    old_points = before.exterior_ring.points
-    new_points = after.exterior_ring.points
+    old_points = before.exterior_ring.points.map { |p| mercator(p) }
+    new_points = after.exterior_ring.points.map { |p| mercator(p) }
     return false unless old_points.size == new_points.size
 
-    dx = new_points.first.x - old_points.first.x
-    dy = new_points.first.y - old_points.first.y
-    old_points.zip(new_points).all? { |o, n| (n.x - o.x - dx).abs < 1e-9 && (n.y - o.y - dy).abs < 1e-9 }
+    dx = new_points.first[0] - old_points.first[0]
+    dy = new_points.first[1] - old_points.first[1]
+    old_points.zip(new_points).all? { |(ox, oy), (nx, ny)| (nx - ox - dx).abs < 0.01 && (ny - oy - dy).abs < 0.01 }
+  end
+
+  EARTH_METRES = 6_378_137
+
+  def mercator(point)
+    lat = point.y * Math::PI / 180
+    [ EARTH_METRES * point.x * Math::PI / 180, EARTH_METRES * Math.log(Math.tan(Math::PI / 4 + lat / 2)) ]
   end
 
   # Located problems on this outline that have no boulder yet now belong to it. Problems

@@ -69,7 +69,12 @@ class Admin::BoulderPlaceholdersTest < ActionDispatch::IntegrationTest
 
   test "reshaping a placeholder makes it a real outline; dragging it whole doesn't" do
     @pinned.place_at_pin!
-    moved = ring_of(@pinned).map { |x, y| [ x + 0.00002, y - 0.00001 ] }
+    # As the ✥ handle does: the same shift on the web map's Mercator grid, here a long way
+    # (about 1 km south), so the shift in latitude differs from corner to corner
+    to_y = ->(lat) { Math.log(Math.tan(Math::PI / 4 + lat * Math::PI / 360)) }
+    to_lat = ->(y) { (2 * Math.atan(Math.exp(y)) - Math::PI / 2) * 180 / Math::PI }
+    moved = ring_of(@pinned).map { |x, y| [ x + 0.00002, to_lat.(to_y.(y) - 0.00025) ] }
+    assert_operator (moved[2][1] - ring_of(@pinned)[2][1]) - (moved[6][1] - ring_of(@pinned)[6][1]), :>, 1e-9
 
     patch admin_boulder_path(@pinned), params: { coordinates: moved }, as: :json
     assert_response :success
@@ -81,6 +86,15 @@ class Admin::BoulderPlaceholdersTest < ActionDispatch::IntegrationTest
     patch admin_boulder_path(@pinned), params: { coordinates: reshaped }, as: :json
     assert_equal false, response.parsed_body["placeholder"]
     assert_not @pinned.reload.placeholder
+  end
+
+  test "two names on the same pin: the second is skipped as inside the first's placeholder" do
+    @mine.boulders.create!(name: "Twin", location: @pinned.location)
+
+    post admin_area_boulder_placeholders_path(area_slug: "mine"), as: :json
+
+    assert_equal [ "Eyelid" ], response.parsed_body["made"].map { |b| b["name"] }
+    assert_includes response.parsed_body["skipped"].map { |b| [ b["name"], b["inside"] ] }, [ "Twin", "Eyelid" ]
   end
 
   test "the editor's map data marks placeholders" do

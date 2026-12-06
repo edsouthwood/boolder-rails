@@ -702,6 +702,8 @@ drag its corners to the real rock (or use **Use LiDAR outline**): once saved wit
 becomes a normal outline. Dragging it whole with ✥ keeps it a placeholder. A pin that's already
 inside an outline gets no placeholder: you're told which outline, and the name stays on the list
 (if that outline is the boulder, give it the name).
+Where LiDAR finds the rocks, run **Suggest boulders** and **Add all** first: shapes take their
+pin's name only while the name is still on the list. Then make placeholders for what's left.
 
 ## Photo Inbox (Upload Many Photos) {#photo-inbox}
 
