@@ -12,6 +12,7 @@
   data-controller="admin-boulder-editor"
   data-admin-boulder-editor-geojson-url-value="<%= geojson_source_url(@area) %>"
   data-admin-boulder-editor-create-url-value="<%= admin_area_boulders_path(area_slug: @area.slug) %>"
+  data-admin-boulder-editor-placeholders-url-value="<%= admin_area_boulder_placeholders_path(area_slug: @area.slug) %>"
   data-admin-boulder-editor-update-url-template-value="<%= admin_boulder_path('BOULDER_ID') %>"
   data-admin-boulder-editor-delete-url-template-value="<%= admin_boulder_path('BOULDER_ID') %>"
   data-admin-boulder-editor-visibility-url-template-value="<%= visibility_admin_boulder_path('BOULDER_ID') %>"
@@ -283,6 +284,11 @@
         <p class="text-xs font-medium text-gray-600 mb-1">Not on the map yet</p>
         <p class="text-xs text-gray-400 mb-1">Click a name, then draw its outline.</p>
         <div data-admin-boulder-editor-target="unplacedList" class="text-xs max-h-40 overflow-y-auto"></div>
+        <button type="button"
+                data-action="click->admin-boulder-editor#makePlaceholders"
+                data-admin-boulder-editor-target="placeholdersBtn"
+                title="A small dashed outline at each pin, to reshape to the rock later"
+                class="hidden mt-2 w-full px-3 py-1.5 text-xs font-medium rounded border border-sky-500 bg-white text-sky-700 hover:bg-sky-50 transition-colors"></button>
       </div>
 
       <div class="flex-1 min-h-48 overflow-y-auto">

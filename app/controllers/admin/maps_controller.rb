@@ -29,6 +29,7 @@ class Admin::MapsController < Admin::BaseController
       hash[:boulder_id] = boulder.id
       hash[:name] = boulder.name
       hash[:hidden] = boulder.hidden
+      hash[:placeholder] = boulder.placeholder # made at a map pin, not traced yet
       hash[:updated_at] = boulder.updated_at
       hash.deep_transform_keys! { |key| key.camelize(:lower) }
 

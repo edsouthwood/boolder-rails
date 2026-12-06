@@ -652,6 +652,7 @@ its edit form.
   problems. Click one, then draw its outline as usual; it's saved onto that boulder.
 - **LiDAR suggestions**: a suggestion's popup also has **Add as a listed boulder…**, to turn it
   straight into one of those names.
+- Named outlines show their names on the editor map, so you can see which are drawn and tied.
 - The Boulders list links straight in: **Draw it** opens the editor ready to draw that name, and
   **Show in boulder editor** zooms to an outline and selects it.
 - Deleting a named outline takes its problems off it (they're kept, on no boulder).
@@ -692,6 +693,17 @@ unzip it first). Get the map owner's OK before importing someone else's map.
 LiDAR suggestion with a pin on it offers **Add as <name> (pin)**, and **Add all N unmapped as
 boulders** names each shape after the pin on it. An area with nothing drawn yet opens on its pins.
 Pins are admin-only: they never appear on the public site.
+
+**Placeholder outlines at N pins** (under the Not on the map yet list) puts a small outline,
+about 6 m across, at every pin at once, so those boulders and their problems are on the map
+before anyone traces them. Placeholders show on the public site like any outline, with their
+names. In the editor they're dashed blue and marked "placeholder" in the list. Select one and
+drag its corners to the real rock (or use **Use LiDAR outline**): once saved with a new shape it
+becomes a normal outline. Dragging it whole with ✥ keeps it a placeholder. A pin that's already
+inside an outline gets no placeholder: you're told which outline, and the name stays on the list
+(if that outline is the boulder, give it the name).
+Where LiDAR finds the rocks, run **Suggest boulders** and **Add all** first: shapes take their
+pin's name only while the name is still on the list. Then make placeholders for what's left.
 
 ## Photo Inbox (Upload Many Photos) {#photo-inbox}
 

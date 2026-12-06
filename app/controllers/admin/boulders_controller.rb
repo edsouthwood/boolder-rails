@@ -1,5 +1,5 @@
 class Admin::BouldersController < Admin::BaseController
-  before_action :set_area_from_slug, only: [ :index, :editor, :create ]
+  before_action :set_area_from_slug, only: [ :index, :editor, :create, :placeholders ]
   before_action :set_boulder,        only: [ :update, :destroy, :visibility, :rename ]
   before_action -> { require_area_access((@area || @boulder.area).slug) }
 
@@ -33,6 +33,27 @@ class Admin::BouldersController < Admin::BaseController
     render json: { error: e.message }, status: :unprocessable_entity
   end
 
+  # Placeholder outlines at every map pin of a listed boulder not drawn yet, to reshape later.
+  # A pin already inside an outline is skipped: that outline probably is the boulder, so it
+  # wants naming instead (or the pin is wrong).
+  def placeholders
+    made = []
+    skipped = []
+    Boulder.transaction do
+      @area.boulders.unplaced.where.not(location: nil).order(:name).each do |boulder|
+        if (outline = @area.boulders.placed.where("ST_DWithin(boulders.polygon, ?::geography, 0.5)", boulder.location.as_text).first)
+          skipped << { id: boulder.id, name: boulder.display_name, inside: outline.display_name }
+        else
+          boulder.place_at_pin!
+          made << { id: boulder.id, name: boulder.name, coordinates: boulder.polygon.exterior_ring.points.map { |p| [ p.x, p.y ] } }
+        end
+      end
+    end
+    render json: { made: made, skipped: skipped }
+  rescue => e
+    render json: { error: e.message }, status: :unprocessable_entity
+  end
+
   # Saves the outline and/or the name. Naming an outline after a listed boulder that isn't
   # drawn yet merges the two: the outline takes over that boulder's problems.
   def update
@@ -42,6 +63,7 @@ class Admin::BouldersController < Admin::BaseController
       absorbed, relisted = apply_name(params[:name], params[:merge]) if params.key?(:name)
     end
     render json: { ok: true, name: @boulder.name, absorbed_id: absorbed&.id,
+                   placeholder: (@boulder.placeholder if params.key?(:coordinates)),
                    relisted: relisted && { id: relisted.id, name: relisted.name, problems: relisted.problems.count } }.compact
   rescue NeedsChoice => e
     render json: e.details, status: :conflict
