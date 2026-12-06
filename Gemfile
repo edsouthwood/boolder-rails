@@ -1,7 +1,7 @@
 source "https://rubygems.org"
 git_source(:github) { |repo| "https://github.com/#{repo}.git" }
 
-ruby "3.4.12"
+ruby "3.4.13"
 
 gem "rails", "~> 8.1.0"
 gem "puma", "~> 8.0.3"
@@ -9,7 +9,8 @@ gem "pg"
 gem "pg_search"
 gem "activerecord-postgis-adapter", "~> 11.1"
 gem "aws-sdk-s3"
-gem "image_processing", "~> 1.2"
+gem "image_processing", "~> 2.0", ">= 2.0.3"
+gem "ruby-vips", require: false # image_processing 2 no longer pulls it in; loaded by config/initializers/vips.rb
 gem "propshaft"
 gem "importmap-rails"
 gem "turbo-rails"

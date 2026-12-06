@@ -112,7 +112,7 @@ GEM
     bindex (0.8.1)
     bootsnap (1.18.4)
       msgpack (~> 1.2)
-    brakeman (8.1.0)
+    brakeman (8.1.1)
       racc
     breadcrumbs_on_rails (4.1.0)
       railties (>= 5.0)
@@ -151,7 +151,7 @@ GEM
     erubi (1.13.1)
     et-orbi (1.2.11)
       tzinfo
-    ffi (1.17.0)
+    ffi (1.17.4)
     fugit (1.11.1)
       et-orbi (~> 1, >= 1.2.11)
       raabro (~> 1.4)
@@ -163,9 +163,7 @@ GEM
       multi_xml (>= 0.5.2)
     i18n (1.14.6)
       concurrent-ruby (~> 1.0)
-    image_processing (1.13.0)
-      mini_magick (>= 4.9.5, < 5)
-      ruby-vips (>= 2.0.17, < 3)
+    image_processing (2.3.0)
     importmap-rails (2.1.0)
       actionpack (>= 6.0.0)
       activesupport (>= 6.0.0)
@@ -218,7 +216,6 @@ GEM
     meta-tags (2.24.0)
       actionpack (>= 6.0.0)
     method_source (1.1.0)
-    mini_magick (4.13.2)
     mini_mime (1.1.5)
     mini_portile2 (2.8.8)
     minitest (5.25.4)
@@ -248,7 +245,7 @@ GEM
       net-ssh (>= 5.0.0, < 8.0.0)
     net-smtp (0.5.2)
       net-protocol
-    net-ssh (7.3.8)
+    net-ssh (7.3.10)
       logger
     nio4r (2.7.4)
     nokogiri (1.19.6)
@@ -276,11 +273,11 @@ GEM
       date
       stringio
     public_suffix (6.0.1)
-    puma (8.0.3)
+    puma (8.0.5)
       nio4r (~> 2.0)
     raabro (1.4.0)
     racc (1.8.1)
-    rack (3.2.8)
+    rack (3.2.9)
     rack-attack (6.8.0)
       rack (>= 1.0, < 4)
     rack-session (2.1.2)
@@ -365,7 +362,7 @@ GEM
       rubocop-performance
       rubocop-rails
     ruby-progressbar (1.13.0)
-    ruby-vips (2.2.2)
+    ruby-vips (2.3.0)
       ffi (~> 1.12)
       logger
     securerandom (0.4.1)
@@ -419,10 +416,10 @@ GEM
       activemodel (>= 6.0.0)
       bindex (>= 0.4.0)
       railties (>= 6.0.0)
-    websocket-driver (0.8.2)
+    websocket-driver (0.9.2)
       base64
-      websocket-extensions (>= 0.1.0)
-    websocket-extensions (0.1.5)
+      websocket-extensions (>= 0.2.0)
+    websocket-extensions (0.3.0)
     xpath (3.2.0)
       nokogiri (~> 1.8)
     zeitwerk (2.7.1)
@@ -448,7 +445,7 @@ DEPENDENCIES
   differ
   dotenv-rails
   httparty
-  image_processing (~> 1.2)
+  image_processing (~> 2.0, >= 2.0.3)
   importmap-rails
   invisible_captcha
   json (~> 3.1)
@@ -467,6 +464,7 @@ DEPENDENCIES
   rails (~> 8.1.0)
   rgeo-geojson (~> 2.1.1)
   rubocop-rails-omakase
+  ruby-vips
   solid_cable
   solid_cache
   solid_queue
@@ -479,7 +477,7 @@ DEPENDENCIES
   web-console
 
 RUBY VERSION
-   ruby 3.4.12p148
+   ruby 3.4.13p195
 
 BUNDLED WITH
    2.6.9
