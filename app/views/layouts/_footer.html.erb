@@ -25,6 +25,8 @@
       <%= t("views.layout.footer.boolder_credit_html",
             boolder: link_to("Boolder", "https://www.boolder.com", class: "underline hover:text-white", target: "_blank", rel: "noopener")) %>
       <%= link_to t("views.layout.footer.boolder_thanks"), about_path(anchor: "thanks"), class: "underline hover:text-white" %>
+      <span aria-hidden="true">·</span>
+      <%= link_to "Admin", admin_root_path, class: "underline hover:text-white", rel: "nofollow" %>
     </p>
   </div>
 </footer>
