@@ -7,6 +7,11 @@ class WelcomeControllerTest < ActionDispatch::IntegrationTest
     assert_select "a[href='/map']"
   end
 
+  test "the home page footer links to the admin pages" do
+    get "/"
+    assert_select "footer a[href='/admin'][rel=nofollow]", text: "Admin"
+  end
+
   test "home page images are small responsive WebPs, with the hero fetched first" do
     get "/"
     assert_select "img[fetchpriority=high][srcset*='hero-homepage-700'][srcset*='hero-homepage-1325']", 1
