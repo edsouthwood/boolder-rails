@@ -32,6 +32,9 @@ Rails.application.routes.draw do
       get  "problem-list",         to: "problem_lists#new",     as: :problem_list
       post "problem-list/preview", to: "problem_lists#preview", as: :problem_list_preview
       post "problem-list",         to: "problem_lists#create"
+      get  "descriptions",         to: "problem_descriptions#new",     as: :problem_descriptions
+      post "descriptions/preview", to: "problem_descriptions#preview", as: :problem_descriptions_preview
+      post "descriptions",         to: "problem_descriptions#create"
     end
     resources :problems, except: :index do
       patch :visibility, on: :member

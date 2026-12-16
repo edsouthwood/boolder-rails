@@ -1,0 +1,38 @@
+<% add_breadcrumb "Dartmoor", admin_areas_path %>
+<% add_breadcrumb @area.name, admin_area_problems_path(area_slug: @area.slug, circuit_id: "first") %>
+<% add_breadcrumb "Descriptions spreadsheet", nil, class: "active" %>
+<% area_toolbar @area %>
+
+<h1 class="my-3">Problem descriptions for <%= @area.name %></h1>
+
+<div class="max-w-3xl space-y-6">
+  <section class="space-y-2">
+    <h2 class="text-base font-semibold text-gray-900">1. Download the spreadsheet</h2>
+    <p class="text-sm text-gray-600">
+      Every problem in the area, one per row, with its boulder, name, grade and any description it already has.
+      Open it in Excel, Google Sheets or Numbers.
+    </p>
+    <%= link_to "Download #{ProblemDescriptionsCsv.filename(@area)}",
+          admin_area_problem_descriptions_path(area_slug: @area.slug, format: :csv), class: "btn inline-block" %>
+  </section>
+
+  <section class="space-y-2">
+    <h2 class="text-base font-semibold text-gray-900">2. Write the descriptions</h2>
+    <ul class="text-sm text-gray-600 list-disc ml-5 space-y-1">
+      <li>Only the <strong>description</strong> column is read back. Changing a name or grade in the sheet does nothing.</li>
+      <li>Leave the <strong>id</strong> column alone: it's how each row finds its problem. Sorting or deleting rows is fine.</li>
+      <li>A blank description leaves the saved one as it is. To remove a description, edit the problem.</li>
+      <li>Line breaks inside a cell (Alt+Enter in Excel) show as separate paragraphs on the problem page.</li>
+      <li>Save as CSV (in Excel choose <strong>CSV UTF-8</strong>, or accents may come out wrong). Add notes in extra columns if you like; they're ignored.</li>
+    </ul>
+  </section>
+
+  <section class="space-y-2">
+    <h2 class="text-base font-semibold text-gray-900">3. Upload it</h2>
+    <p class="text-sm text-gray-600">Nothing changes until you've checked the preview.</p>
+    <%= form_with url: admin_area_problem_descriptions_preview_path(area_slug: @area.slug), multipart: true, class: "space-y-3" do %>
+      <%= file_field_tag :file, accept: ".csv,text/csv", class: "text-sm" %>
+      <div><button type="submit" class="btn">Preview</button></div>
+    <% end %>
+  </section>
+</div>

@@ -238,7 +238,7 @@ systemctl --user status boolder-backup.timer</pre>
         <p>Areas are the top-level groupings. Each has problems, boulders, circuits, and POI routes.</p>
 
         <p class="font-medium text-gray-800">The area tool bar</p>
-        <p>Every area admin page has tabs under the breadcrumbs: <strong>Problems</strong>, <strong>Boulders</strong>, <strong>Photos</strong> (topos and workbench), <strong>Map</strong> (location editor) and <strong>Outlines</strong> (boulder editor), with counts of what's waiting (boulders needing photos or lines, photos to draw, problems to place). <strong>+ Add</strong> has Upload photos, Import problem list and New problem; <strong>⋮</strong> has Edit area, Edit circuit, Map download and Map import. The Areas list has the same shortcuts in its Tools column.</p>
+        <p>Every area admin page has tabs under the breadcrumbs: <strong>Problems</strong>, <strong>Boulders</strong>, <strong>Photos</strong> (topos and workbench), <strong>Map</strong> (location editor) and <strong>Outlines</strong> (boulder editor), with counts of what's waiting (boulders needing photos or lines, photos to draw, problems to place). <strong>+ Add</strong> has Upload photos, Import problem list, Descriptions spreadsheet and New problem; <strong>⋮</strong> has Edit area, Edit circuit, Map download and Map import. The Areas list has the same shortcuts in its Tools column.</p>
 
         <p class="font-medium text-gray-800">Creating an area <span class="text-xs font-normal text-gray-400">(super admin only)</span></p>
         <ol class="list-decimal list-inside space-y-1">
@@ -307,6 +307,14 @@ Unnamed Slab,,slab,false,,,,</pre>
           <li><strong>matches</strong>: an existing problem with the same name (accents, case and apostrophes ignored) goes onto that boulder. Grades only change if you tick <strong>Change grade</strong></li>
           <li><strong>new</strong> problems are created (untick to leave one out); <strong>check</strong> rows have a near-identical name, so pick the existing problem, create a new one, or skip</li>
           <li>New boulders are created without an outline, ready to draw. Importing the same list again changes nothing</li>
+        </ul>
+        <p class="font-medium text-gray-800">Problem descriptions from a spreadsheet</p>
+        <p>Area tool bar <strong>+ Add → Descriptions spreadsheet</strong>. <strong>Download</strong> the CSV of the area's problems (hidden ones too), fill in the <strong>description</strong> column in Excel or Google Sheets, save as CSV and <strong>upload</strong> it. The <strong>Preview</strong> shows the saved description next to the new one for each change; untick any you don't want, then <strong>Save descriptions</strong>.</p>
+        <ul class="list-disc list-inside space-y-1">
+          <li>Rows are matched by <strong>id</strong>, so leave that column alone. Sorting, deleting rows and adding note columns are fine</li>
+          <li>Only descriptions are read: name and grade edits in the sheet are ignored</li>
+          <li>A blank description leaves the saved one alone. To remove a description, edit the problem</li>
+          <li>Line breaks in a cell become paragraphs. Windows-1252 and semicolon-separated files from Excel are read correctly</li>
         </ul>
         <p class="font-medium text-gray-800">Hiding problems</p>
         <p><strong>Hide</strong> keeps a problem but leaves it off the public site (its page is a 404 to the public) and out of the Boulders list counts and the workbench. Tick <strong>hide</strong> on an import preview row, or click <strong>Hide</strong> next to a problem on the Boulders list. A hidden problem picked from a row's "Same as …" list (marked "hidden, stays hidden") stays hidden whether or not its box is ticked. Hidden ones are listed struck through with <strong>Show again</strong>; a hidden problem's admin page has a <strong>Show it again</strong> button.</p>

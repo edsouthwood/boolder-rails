@@ -1,0 +1,64 @@
+<% add_breadcrumb "Dartmoor", admin_areas_path %>
+<% add_breadcrumb @area.name, admin_area_problems_path(area_slug: @area.slug, circuit_id: "first") %>
+<% add_breadcrumb "Descriptions spreadsheet", admin_area_problem_descriptions_path(area_slug: @area.slug) %>
+<% add_breadcrumb "Preview", nil, class: "active" %>
+<% area_toolbar @area %>
+
+<% changes = @import.changes %>
+
+<h1 class="my-3">Preview: <%= @area.name %> descriptions</h1>
+
+<p class="text-sm text-gray-700 mb-4">
+  <strong><%= pluralize(changes.size, "description") %></strong> to save<%= ", #{@import.unchanged} unchanged or left blank" if @import.unchanged.positive? %>.
+  <% if changes.any? %>Untick any you don't want. Nothing is saved until you click <strong>Save descriptions</strong>.<% end %>
+</p>
+
+<% if @import.skipped.any? %>
+  <details class="mb-4 text-sm" open>
+    <summary class="cursor-pointer text-amber-800"><%= pluralize(@import.skipped.size, "row") %> skipped</summary>
+    <ul class="mt-2 ml-4 list-disc text-gray-600">
+      <% @import.skipped.each do |skipped| %>
+        <li>Line <%= skipped.line %>: <%= skipped.reason %></li>
+      <% end %>
+    </ul>
+  </details>
+<% end %>
+
+<% if changes.any? %>
+  <%= form_with url: admin_area_problem_descriptions_path(area_slug: @area.slug), method: :post, class: "space-y-4" do %>
+    <%= hidden_field_tag :text, @text %>
+    <div class="bg-white shadow sm:rounded-md">
+      <table class="min-w-full divide-y divide-gray-100 text-sm">
+        <thead>
+          <tr class="text-left text-gray-500">
+            <th class="px-4 py-2 w-8"></th>
+            <th class="px-4 py-2 w-1/5">Problem</th>
+            <th class="px-4 py-2 w-2/5">Saved now</th>
+            <th class="px-4 py-2 w-2/5">From the spreadsheet</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-gray-100">
+          <% changes.each do |change| %>
+            <% problem = change.problem %>
+            <tr class="align-top">
+              <td class="px-4 py-2"><%= check_box_tag "apply[]", problem.id, true, id: "apply-#{problem.id}" %></td>
+              <td class="px-4 py-2">
+                <label for="apply-<%= problem.id %>"><%= problem.name_with_fallback %></label>
+                <span class="text-gray-500"><%= problem.grade %></span>
+                <%= link_to "##{problem.id}", admin_problem_path(problem), class: "block text-xs text-gray-500 hover:underline" %>
+              </td>
+              <td class="px-4 py-2 text-gray-500"><%= change.from.present? ? simple_format(h(change.from), {}, wrapper_tag: "div") : tag.em("none") %></td>
+              <td class="px-4 py-2 text-gray-900"><%= simple_format(h(change.to), {}, wrapper_tag: "div") %></td>
+            </tr>
+          <% end %>
+        </tbody>
+      </table>
+    </div>
+    <div class="flex items-center gap-4">
+      <button type="submit" class="btn">Save descriptions</button>
+      <%= link_to "Start again", admin_area_problem_descriptions_path(area_slug: @area.slug), class: "text-sm text-gray-600 hover:underline" %>
+    </div>
+  <% end %>
+<% else %>
+  <%= link_to "Start again", admin_area_problem_descriptions_path(area_slug: @area.slug), class: "text-sm text-gray-600 hover:underline" %>
+<% end %>
