@@ -572,7 +572,7 @@ admins can use it for their own areas.
 
 1. **Download** the CSV. It has every problem in the area, hidden ones included, with the columns
    `id, boulder, name, grade, sit_start, hidden, description`.
-2. Fill in the **description** column in Excel, Google Sheets or Numbers, then save it as CSV.
+2. Fill in the **description** column in Excel, Google Sheets or Numbers, then save it as CSV (in Excel choose **CSV UTF-8**; plain "CSV" on a Mac can garble accents).
 3. **Upload** it and check the **Preview**, which shows the saved description next to the new one
    for each problem that would change. Untick any you don't want, then **Save descriptions**.
 

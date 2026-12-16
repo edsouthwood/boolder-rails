@@ -29,7 +29,7 @@ class Admin::ProblemDescriptionsController < Admin::BaseController
     redirect_to admin_area_problems_path(area_slug: @area.slug),
       notice: count.zero? ? "No descriptions changed." : "#{count} #{count == 1 ? "description" : "descriptions"} saved."
   rescue ProblemDescriptionsCsv::Error, ActiveRecord::RecordInvalid => e
-    message = e.respond_to?(:record) ? e.record.errors.full_messages.to_sentence : e.message
+    message = e.respond_to?(:record) ? "#{e.record.name_with_fallback} (##{e.record.id}): #{e.record.errors.full_messages.to_sentence}" : e.message
     redirect_to start_path, flash: { error: "Nothing was saved: #{message}" }
   end
 

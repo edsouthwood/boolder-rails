@@ -106,6 +106,13 @@ class Admin::ProblemDescriptionsControllerTest < ActionDispatch::IntegrationTest
     assert_match(/id column and a description column/, flash[:error])
   end
 
+  test "a description saved from a browser form, with CRLF line breaks, is not shown as a change" do
+    @crack.update!(description: "Line one\r\nLine two")
+    upload "id,description\n#{@crack.id},\"Line one\nLine two\"\n"
+
+    assert_select "input[type=checkbox][name='apply[]']", 0
+  end
+
   test "a repeated id is skipped" do
     upload "id,description\n#{@slab.id},One\n#{@slab.id},Two\n"
 

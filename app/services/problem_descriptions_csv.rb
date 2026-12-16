@@ -99,7 +99,7 @@ class ProblemDescriptionsCsv
         @skipped << Skipped.new(line, "problem ##{problem.id} is already on line #{seen[problem.id]}")
       else
         seen[problem.id] = line
-        if description.nil? || description == problem.description.to_s.strip
+        if description.nil? || description == clean(problem.description, unescape: false).to_s
           @unchanged += 1
         else
           @changes << Change.new(problem, problem.description, description)
@@ -116,8 +116,11 @@ class ProblemDescriptionsCsv
     header.count(";") > header.count(",") ? ";" : ","
   end
 
-  def clean(value)
+  # Line breaks saved from a browser form are \r\n; a spreadsheet's are \n.
+  def clean(value, unescape: true)
     value = value.to_s.gsub("\r\n", "\n").tr("\r", "\n").strip
-    value.empty? ? nil : self.class.unescape(value)
+    return nil if value.empty?
+
+    unescape ? self.class.unescape(value) : value
   end
 end
