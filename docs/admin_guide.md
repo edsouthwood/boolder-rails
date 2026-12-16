@@ -460,7 +460,7 @@ Areas are the top-level geographical groupings. Each area has problems, boulders
 Every admin page for an area has a tool bar under the breadcrumbs:
 - **Tabs** for the working views: **Problems** (the problem list), **Boulders** (progress list), **Photos** (topos; click one for the workbench), **Map** (location editor) and **Outlines** (boulder editor). The one you're on is underlined.
 - **Counts** on the tabs show what's waiting: boulders that need photos or lines, photos with lines still to draw, and problems to place (no location yet, or only an estimated one).
-- **+ Add**: Upload photos, Import problem list, New problem.
+- **+ Add**: Upload photos, Import problem list, Descriptions spreadsheet, New problem.
 - **⋮** for rarer actions: Edit area, Edit circuit (on a circuit's problem list), Map download, Map import.
 
 The **Areas** list has the same shortcuts in its **Tools** column (Boulders, Photos, Map, with the photo and map counts). Photos opens on "Photos to draw" when there are any.
@@ -564,6 +564,30 @@ Little Roof
     "Create as a new problem", or leave it on "Skip this row".
   - **new boulder** is created without an outline, ready to be drawn.
 - Importing the same list again is safe: nothing is duplicated.
+
+### Problem descriptions from a spreadsheet {#descriptions-spreadsheet}
+
+Area tool bar **+ Add → Descriptions spreadsheet** (`/admin/areas/<slug>/descriptions`). Area
+admins can use it for their own areas.
+
+1. **Download** the CSV. It has every problem in the area, hidden ones included, with the columns
+   `id, boulder, name, grade, sit_start, hidden, description`.
+2. Fill in the **description** column in Excel, Google Sheets or Numbers, then save it as CSV.
+3. **Upload** it and check the **Preview**, which shows the saved description next to the new one
+   for each problem that would change. Untick any you don't want, then **Save descriptions**.
+
+Rules:
+
+- Rows are matched by **id**, never by name, so sorting or deleting rows is fine but the id column
+  must be left alone. Ids from another area, or repeated ids, are listed as skipped.
+- Only the description column is read. Edits to names or grades in the sheet are ignored (use
+  Import problem list or the problem's edit page for those). Extra columns are ignored.
+- **A blank description leaves the saved one alone.** To remove a description, edit the problem.
+- Line breaks inside a cell are kept and show as paragraphs on the problem page.
+- Excel files saved as Windows-1252 and semicolon-separated files (European Excel) are read
+  correctly. Names or descriptions starting with `=`, `+`, `-` or `@` get a `'` in front in the
+  download, so Excel doesn't run them as formulas, and it's taken off again on upload.
+- Each change is in the audit log under the admin who saved it.
 
 ### Hiding problems
 
