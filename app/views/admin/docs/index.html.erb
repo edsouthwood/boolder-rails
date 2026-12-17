@@ -191,7 +191,7 @@ systemctl --user status boolder-backup.timer</pre>
         <p>Until an enabled super admin exists in Accounts, and as an emergency way back in, logins come from the old <code>admin_accounts</code> credentials list. On the server: <code>bin/rails admin:import_accounts</code> copies those across; <code>bin/rails admin:set_password ADMIN=name</code> sets (or creates) a super admin's password if you're locked out.</p>
 
         <p class="font-medium text-gray-800">Login lockout</p>
-        <p>After 10 wrong passwords from one IP address, admin login (including <code>/jobs</code>) is refused with "429 Too Many Requests" for 15 minutes from the first failure. To unlock early, in a Rails console on the server:</p>
+        <p>After 10 wrong passwords from one IP address, admin login (including <code>/jobs</code>) is refused for 15 minutes from the first failure: the browser shows a "Too many wrong passwords" page (HTTP 429) telling them to wait or ask a super admin for a reset. To unlock early, in a Rails console on the server:</p>
         <pre class="bg-gray-800 text-gray-100 text-xs rounded-md p-4">Rails.cache.delete("admin_login_failures/&lt;ip address&gt;")</pre>
 
         <p class="font-medium text-gray-800">Signing in and out</p>

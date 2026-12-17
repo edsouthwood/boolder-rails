@@ -31,6 +31,8 @@ class Admin::LoginThrottleTest < ActionDispatch::IntegrationTest
 
     get_admin("correct-password")
     assert_response :too_many_requests
+    assert_includes response.body, "Too many wrong passwords"
+    assert_equal 15.minutes.to_i.to_s, response.headers["Retry-After"]
   end
 
   test "the right password still works below the limit" do

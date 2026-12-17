@@ -14,7 +14,7 @@ class Admin::BaseController < ApplicationController
     return true if admin_session? && signed_in_account_valid?
 
     end_admin_session # expired, or the account was removed
-    return head(:too_many_requests) if login_failures >= MAX_LOGIN_FAILURES
+    return refuse_locked_out_login if login_failures >= MAX_LOGIN_FAILURES
 
     # Just signed out: browsers re-send saved basic-auth details by themselves, so
     # ignore them once and ask afresh (a 401 also makes the browser forget them)
@@ -76,6 +76,15 @@ class Admin::BaseController < ApplicationController
 
   def login_failures
     Rails.cache.read(login_failure_key, raw: true).to_i
+  end
+
+  # A plain page that says what happened, rather than a bare browser error. The
+  # count expires 15 minutes after the first wrong password, so "up to".
+  def refuse_locked_out_login
+    response.headers["Retry-After"] = LOGIN_FAILURE_WINDOW.to_i.to_s
+    render plain: "Too many wrong passwords. Admin login is paused for up to 15 minutes; " \
+      "please wait, then try again.\n\nIf you have forgotten your password, ask a super " \
+      "admin to reset it.\n", status: :too_many_requests
   end
 
   def record_login_failure
