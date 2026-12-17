@@ -419,7 +419,8 @@ credentials `admin_accounts` list can be emptied.
 
 ### Login lockout
 After 10 wrong passwords from one IP address, admin login (including `/jobs`) is refused
-with "429 Too Many Requests" for 15 minutes from the first failure. To unlock early, run
+for 15 minutes from the first failure: the browser shows a "Too many wrong passwords" page
+(HTTP 429) telling them to wait or ask a super admin for a reset. To unlock early, run
 this in `RAILS_ENV=production bin/rails console` on the server:
 
 ```ruby
