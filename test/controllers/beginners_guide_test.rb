@@ -7,6 +7,7 @@ class BeginnersGuideTest < ActionDispatch::IntegrationTest
     assert_select "h2", text: /A guidebook/
     assert_select "a[href='https://rockfax.com/climbing-guides/books/devon-bouldering/'][rel='noopener']", text: "Devon Bouldering"
     assert_select "a[href='https://climbers-club.co.uk/guidebooks/dartmoor'][rel='noopener']", text: "Dartmoor"
+    assert_select "img[src*='guidebooks'][alt*='Devon Bouldering']"
   end
 
   test "the choose an area page defines easy as below 5 and says nothing of painted circuits" do
