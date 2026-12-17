@@ -16,7 +16,9 @@ en:
           crashpad_description: A boulder pad is designed to soften your fall, even out landings and protect you from hitting rocks. Having a firm pad can sometimes be useful when climbing above rocks in the ground.
           crashpad_tip: We recommend you use a thick one with a large surface, even if it's a bit more bulky.
           guidebook: A guidebook
-          guidebook_description_html: A guidebook will help you find and identify problems in a climbing area.
+          guidebook_p1: Nothing beats having a physical book to look through. Phones run out of battery, signal drops, and it's nice to read the book in bed and tick the problems off on the page. A guidebook also gives you the full story — every problem, access notes, history, and the climbers who did them first — and buying one supports the people who have spent years recording Dartmoor climbing.
+          guidebook_rockfax_html: '<a href="https://rockfax.com/climbing-guides/books/devon-bouldering/" target="_blank" rel="noopener"><strong>Devon Bouldering</strong></a> (Rockfax, 2024), by Dave Henderson and Ben Stokes. Devon''s dedicated bouldering guide: around 2,300 problems across 48 crags, most of them on Dartmoor, plus South and North Devon. Also available as a digital edition.'
+          guidebook_climbers_club_html: '<a href="https://climbers-club.co.uk/guidebooks/dartmoor" target="_blank" rel="noopener"><strong>Dartmoor</strong></a> (Climbers'' Club, 2017), by James Clapham. The guide to Dartmoor as a whole: around 1,200 boulder problems and 600 trad routes. The one to get if you also climb with a rope.'
           optional: And also
           optional_item1_html: a <strong>doormat</strong> (or a rag), to clean your shoes before starting a problem
           optional_item2_html: <strong>additional boulder pads</strong>, see <a href="%{path}">“Climb safely”</a>
@@ -29,8 +31,7 @@ en:
           title: Choose an area
           beginner_friendly_areas: Areas suited for beginners
           p1_html: "Here is a selection of areas to discover Dartmoor gently:"
-          p3_html: All these areas have a yellow/orange <strong>circuit</strong> that is <strong>suited for beginners</strong> and marked with a 
-          p4_html: They offer lots of easy problems (graded 1, 2 or 3), with low boulders (less than 3 meters high) and with good landings.
+          p2_html: Each has plenty of <strong>easy problems</strong> (anything graded below 5), so you can find your feet before trying something harder.
           all_areas: See all areas
           metas:
             title: How to choose an area suited for beginners in Dartmoor
@@ -42,13 +43,6 @@ en:
           filter_by_level_p2: This way you can identify the zones with a good density of problems adapted to your level.
           filter_by_level_warning: "Careful: Dartmoor climbs love a good sandbag"
           filter_by_level_warning2: leave your ego at the door and just enjoy the climbing
-          circuit: Follow a circuit
-          circuit_p1: Circuits are a series of boulders of (relatively) homogeneous level, with ascending numbers.
-          circuit_p2: Each problem is represented by a colored number and an arrow, painted directly on the boulder.
-          circuit_p3: There are 5 main colors (yellow, orange, blue, red, and white/black) that correspond to increasing grades.
-          circuit_p4_html: By following a yellow circuit (or an orange one) you'll be able to discover problems graded between 1 and 3, which is perfect to start.
-          circuit_p5_html: "Tip: pick a <strong>circuit suited for beginners</strong>, marked with a "
-          circuit_p6_html: They offer lots of easy problems (graded 1, 2 or 3), with low boulders (less than 3 meters high) and with good landings.
           metas:
             title: How to choose problems in Dartmoor
         climb_safely: 
