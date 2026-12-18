@@ -105,6 +105,15 @@ class Area < ApplicationRecord
       { south_west: nil, north_east: nil }
   end
 
+  # Six-figure OS grid reference for the middle of the area's bounds, or nil before anything
+  # is placed.
+  def grid_reference
+    sw, ne = bounds.values_at(:south_west, :north_east)
+    return nil unless sw && ne
+
+    GridReference.from_point(FACTORY.point((sw.lon + ne.lon) / 2, (sw.lat + ne.lat) / 2))
+  end
+
   def serialized_bounds
     sw = bounds[:south_west]
     ne = bounds[:north_east]

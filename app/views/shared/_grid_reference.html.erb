@@ -1,0 +1,6 @@
+<%# An OS grid reference line, or nothing when there's no reference. Locals: reference, class %>
+<% if reference %>
+  <p class="text-sm text-gray-500 <%= local_assigns[:class] %>" title="<%= t("grid_reference.title") %>">
+    <%= t("grid_reference.label", reference: reference) %>
+  </p>
+<% end %>

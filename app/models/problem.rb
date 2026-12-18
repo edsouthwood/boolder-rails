@@ -40,6 +40,12 @@ class Problem < ApplicationRecord
   after_save -> { Boulder.recompute_topos_later(points: saved_change_to_location) }, if: :saved_change_to_location?
   after_destroy -> { Boulder.recompute_topos_later(points: [ location ]) }
 
+  # OS grid reference: eight figures (10m) for an exact pin, six (100m) for an estimate, so an
+  # estimated position doesn't look precise. Costs one query; for pages, not lists.
+  def grid_reference
+    GridReference.from_point(location, digits: location_estimated? ? 6 : 8)
+  end
+
   def lat
     location&.lat
   end
