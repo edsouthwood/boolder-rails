@@ -61,7 +61,7 @@ CI (`.github/workflows/ci.yml`) runs rubocop, brakeman, importmap audit, the JS 
 - `/admin` — HTTP-basic-auth protected admin namespace (ActiveAdmin-style but custom controllers)
 - `/api/v1` — deprecated JSON API (topos endpoint only)
 
-**Admin section** lives in `app/controllers/admin/` and `app/views/admin/`. Access controlled via `ADMIN_USERNAME` / `ADMIN_PASSWORD` env vars or Rails credentials (`admin_accounts`). Accounts are `super_admin` or `area_admin` (limited to listed area slugs); admin controllers must guard writes with `require_area_access` / `require_super_admin` from `Admin::BaseController`. The Mission Control jobs dashboard at `/jobs` reuses the admin login (super admins only) via `Admin::JobsBaseController`.
+**Admin section** lives in `app/controllers/admin/` and `app/views/admin/`. Access controlled via `ADMIN_USERNAME` / `ADMIN_PASSWORD` env vars or Rails credentials (`admin_accounts`). Accounts are `super_admin` or `area_admin` (limited to listed area slugs); admin controllers must guard writes with `require_area_access` / `require_super_admin` from `Admin::BaseController`. `test/controllers/admin/permission_rule_test.rb` fails for an admin controller with no guard; a controller that genuinely needs none goes in its `EXEMPT` list with the reason. The Mission Control jobs dashboard at `/jobs` reuses the admin login (super admins only) via `Admin::JobsBaseController`.
 
 **JavaScript:** Stimulus controllers in `app/javascript/controllers/`. No build step — importmap handles JS dependencies. CDN imports include Chart.js and Exifr (EXIF reading from uploaded photos).
 
