@@ -8,7 +8,8 @@ The code is in four places that share the same caches and localStorage keys:
 
 | File | Owns |
 |---|---|
-| `public/service-worker.js` | The service worker (SW): which requests are served from which cache |
+| `app/views/pwa/service-worker.js.erb` | The service worker (SW): which requests are served from which cache. Served at `/service-worker.js` by `Rails::PwaController` |
+| `app/javascript/offline_caches.js` | The cache names, the only place they're written |
 | `app/javascript/offline_areas.js` | "Save map & photos for offline": downloads, updates, removal, sizes, offline search |
 | `app/javascript/offline_reports.js` | "Report a mistake" with no signal: the report queue |
 | `app/javascript/controllers/offline_status_controller.js` | The `/offline-status` debug page |
@@ -18,8 +19,10 @@ Unit tests: `test/javascript/offline_areas.test.js`, `test/javascript/offline_re
 
 ## The four caches
 
-The cache names are typed in **three** files (`service-worker.js`, `offline_areas.js`,
-`offline_status_controller.js`). Change them together, or saved areas vanish.
+The names are written only in `app/javascript/offline_caches.js`. The service worker gets them
+through `OfflineCaches` (Ruby reads that file when rendering the worker), and `offline_areas.js`,
+`offline_status_controller.js` and `script/offline_check.mjs` import it.
+`test/models/offline_caches_test.rb` fails if a name is typed anywhere else.
 
 | Cache | Holds | How it's filled |
 |---|---|---|
@@ -34,9 +37,9 @@ pages the phone merely visited. So:
 - **Never rename a cache to "clear" it.** On `activate` the SW deletes every cache not in
   its list, which deletes everyone's saved areas. Users must then save each area again.
   Rename only when stored copies genuinely can't be read, and say so in the PR.
-- `SW_VERSION` in `service-worker.js` is only a label shown on `/offline-status`; bumping it
-  clears nothing. Change the SW file itself and browsers pick it up (`skipWaiting` +
-  `clients.claim`).
+- `SW_VERSION` is the deploy's git revision (`AppRevision`), shown on `/offline-status`. It
+  changes every deploy, so every deploy installs a fresh worker (`skipWaiting` +
+  `clients.claim`). That clears nothing: the cache names stay the same.
 
 ## What the SW does with each request
 

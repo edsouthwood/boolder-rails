@@ -3,6 +3,9 @@ Rails.application.routes.draw do
   mount MissionControl::Jobs::Engine, at: "/jobs"
 
   get "/manifest", to: "pwa/manifests#show", defaults: { format: :json }, as: :pwa_manifest
+  # Rendered from app/views/pwa/service-worker.js.erb, so it can carry the deploy revision and
+  # the cache names from app/javascript/offline_caches.js
+  get "/service-worker" => "rails/pwa#service_worker", as: :pwa_service_worker
 
   # Old addresses had a language prefix (/en/...): send them, and any bookmarks or search
   # results, to the same page without it. Permanent (301) so search engines move across.

@@ -7,6 +7,7 @@
       "topo_drawing": ["./app/javascript/topo_drawing.js"],
       "lidar_suggestions": ["./app/javascript/lidar_suggestions.js"],
       "offline_areas": ["./app/javascript/offline_areas.js"],
+      "offline_caches": ["./app/javascript/offline_caches.js"],
       "offline_reports": ["./app/javascript/offline_reports.js"],
       "map_layers": ["./app/javascript/map_layers.js"],
       "outline_tracing": ["./app/javascript/outline_tracing.js"]

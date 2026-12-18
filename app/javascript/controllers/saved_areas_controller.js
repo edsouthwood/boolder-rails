@@ -5,7 +5,7 @@ import { offlineSupported, savedAreas, isOutdated } from "offline_areas"
 // screen — leads straight to them, with or without a signal, and flags ones that have
 // changed since they were saved (`versions`: { slug => current offline version },
 // rendered by the server). Hidden when nothing is saved.
-// public/service-worker.js renders a similar list on its "You're offline" page.
+// app/views/pwa/service-worker.js.erb renders a similar list on its "You're offline" page.
 export default class extends Controller {
   static targets = ["list"]
   static values = { versions: Object }
