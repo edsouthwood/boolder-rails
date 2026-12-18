@@ -1,0 +1,16 @@
+{
+  "//": "Lets bun test resolve the bare module names config/importmap.rb pins (import { x } from 'polygon_geometry').",
+  "compilerOptions": {
+    "baseUrl": ".",
+    "paths": {
+      "polygon_geometry": ["./app/javascript/polygon_geometry.js"],
+      "topo_drawing": ["./app/javascript/topo_drawing.js"],
+      "lidar_suggestions": ["./app/javascript/lidar_suggestions.js"],
+      "offline_areas": ["./app/javascript/offline_areas.js"],
+      "offline_reports": ["./app/javascript/offline_reports.js"],
+      "map_layers": ["./app/javascript/map_layers.js"],
+      "outline_tracing": ["./app/javascript/outline_tracing.js"]
+    }
+  },
+  "exclude": ["node_modules", "vendor", "public", "tmp"]
+}

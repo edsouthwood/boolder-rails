@@ -1,0 +1,4 @@
+# JS unit tests: bin/jstest (bun test). See test/javascript/setup.js.
+[test]
+preload = ["./test/javascript/setup.js"]
+root = "./test/javascript"

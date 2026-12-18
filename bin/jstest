@@ -1,0 +1,13 @@
+#!/usr/bin/env bash
+# Runs the Bun JS unit tests in test/javascript/ (config in bunfig.toml, deps in package.json).
+# Extra arguments go to `bun test`, e.g. bin/jstest offline_reports
+set -euo pipefail
+cd "$(dirname "$0")/.."
+
+if ! command -v bun >/dev/null 2>&1; then
+  echo "bun is not installed: see https://bun.sh" >&2
+  exit 1
+fi
+
+bun install --frozen-lockfile --silent 2>/dev/null || bun install --silent
+exec bun test "$@"
