@@ -14,6 +14,11 @@ class Poi < ApplicationRecord
   scope :train_station, -> { where(poi_type: "train_station") }
   scope :parking, -> { where(poi_type: "parking") }
 
+  # Six-figure OS grid reference (100m), enough to find a car park on the map.
+  def grid_reference
+    GridReference.from_point(location)
+  end
+
   def parking?
     poi_type.to_s == "parking"
   end

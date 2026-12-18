@@ -1,4 +1,7 @@
 en:
+  grid_reference:
+    label: "Grid ref %{reference}"
+    title: Ordnance Survey grid reference, for OS maps and apps
   contribute_mailer:
     greeting: "Hi %{name},"
     fallback_name: there
