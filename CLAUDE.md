@@ -20,9 +20,18 @@ bin/importmap audit  # JS dependency audit
 bin/rails test                          # All tests
 bin/rails test test/models/area_test.rb # Single test file
 bin/rails test test/models/area_test.rb:42 # Single test
+bin/jstest                              # JS unit tests (Bun, test/javascript/)
+bin/jstest offline_reports              # One JS test file
 ```
 
-CI (`.github/workflows/ci.yml`) runs rubocop, brakeman, importmap audit and the test suite (against a PostGIS service) on push.
+**JS tests:** pure logic in `app/javascript/*.js` (geometry, drawing maths, the offline report queue,
+saved areas, LiDAR) has Bun unit tests in `test/javascript/<module>.test.js`. A preload
+(`test/javascript/setup.js`) gives them happy-dom's `window`, `localStorage`, `DOMParser` and
+`FormData`; `jsconfig.json` maps importmap names to files, so add a line there for a new module.
+Mock `fetch` per test; never let a test reach the network. When you change one of these modules,
+add or update its test in the same change. Bun is only for tests: production still uses importmap.
+
+CI (`.github/workflows/ci.yml`) runs rubocop, brakeman, importmap audit, the JS unit tests and the test suite (against a PostGIS service) on push.
 
 ## Architecture
 

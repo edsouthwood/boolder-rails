@@ -56,6 +56,19 @@ jobs:
       - name: Lint code for consistent style
         run: bin/rubocop -f github
 
+  # JS unit tests (test/javascript/, run with Bun); no Ruby or database needed
+  jstest:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Set up Bun
+        uses: oven-sh/setup-bun@v2
+
+      - name: Run JavaScript unit tests
+        run: bin/jstest
+
   test:
     runs-on: ubuntu-latest
 

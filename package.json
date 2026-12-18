@@ -1,0 +1,9 @@
+{
+  "private": true,
+  "type": "module",
+  "description": "Bun-only dev dependencies for the JS unit tests in test/javascript/. Not used by importmap-rails or production. d3-contour matches the version pinned in config/importmap.rb.",
+  "devDependencies": {
+    "@happy-dom/global-registrator": "^20.0.0",
+    "d3-contour": "4.0.2"
+  }
+}
