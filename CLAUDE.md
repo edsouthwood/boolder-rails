@@ -86,3 +86,19 @@ is 301-redirected by Caddy.
 unset hides the button.
 
 Development database is `dartmoor-dev` (PostGIS required). Production uses Docker + Kamal (`config/deploy.yml`), S3 for file storage, and PostGIS 16-3.5.
+
+## Docs: read first, update in the same change
+
+`docs/` holds the rules that span several files and are hard to work out from the code. Before
+changing one of these areas, read its doc; when you change what a doc describes, update it in the
+same commit (a stale doc is worse than none, because it's trusted):
+
+- `docs/offline.md`: service worker caches and routing, area downloads, when saved copies count
+  as out of date (`OFFLINE_FORMAT`), the offline report queue. Data on phones outlives deploys.
+- `docs/contributions.md`: the five kinds of contribution, spam protection, what accepting does
+  (`ContributionImporter`), review emails.
+- `docs/permissions.md`: visitors, area admins and super admins; logging in; which guard to use
+  in an admin controller; what visitors can't see.
+
+`docs/admin_guide.md` (and its in-app copy, `app/views/admin/docs/index.html.erb`) is the
+how-to for admins, not for code rules. Update it too when admins will notice a change.
