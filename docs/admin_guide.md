@@ -1667,11 +1667,17 @@ submitted within 4 seconds of loading. If the spam check turns a send down (it c
 report form is opened in another tab during those seconds), the report is kept and tried again
 on the next page; it's only given up on after five such tries.
 
+A report is never saved twice. On a weak signal the site can save a report but the phone
+never hears back, so the phone sends it again later; the second copy is recognised and
+dropped, and staff get one email.
+
 For developers: `app/javascript/offline_reports.js` (queue in localStorage `queued_reports`,
 flushed from `application.js` on every page load and on `online`) and
 `report_form_controller.js`. Every send — immediate or queued — first loads a fresh
 `/reports/new` (so invisible_captcha's session timestamp and spinner and the CSRF token are
-valid), waits 4.5 s, then posts asking for JSON: `ReportsController#create` answers 201, or
+valid), waits 4.5 s, then posts asking for JSON, with the report's `client_key` (made once per
+report by `newReport`, kept with it in the queue): `ReportsController#create` answers 201 (also for a key it has already saved, without saving
+or emailing again: a unique index on `contributions.client_key` catches two copies arriving together), or
 422 with `errors` (validation, `rejected` for the honeypot, `too_fast` for the timestamp check)
 — the HTML responses redirect in all three cases, so they can't be told apart. Network
 failures and 429s keep the report queued. So do `too_fast` and `rejected`: any other

@@ -42,7 +42,19 @@ function saveQueue(reports) {
   }
 }
 
-// `report`: { comment, name, email, problemId, problemLabel }
+// A report as the form makes it: `fields` is { comment, name, email, problemId, problemLabel }.
+// clientKey is made here, once, and goes with every send of this report, queued or not, so
+// the server can tell a retry (whose first reply was lost) from a new report.
+export function newReport(fields) {
+  return { ...fields, clientKey: makeClientKey() }
+}
+
+function makeClientKey() {
+  if (globalThis.crypto?.randomUUID) return crypto.randomUUID()
+  return `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}-${Math.random().toString(36).slice(2)}`
+}
+
+// `report`: from newReport (reports queued before client keys have none, and send without one)
 export function queueReport(report) {
   saveQueue([...queuedReports(), { ...report, queuedAt: new Date().toISOString() }])
 }
@@ -84,6 +96,7 @@ async function sendNow(report) {
   body.set("contribution[contributor_name]", report.name || "")
   body.set("contribution[contributor_email]", report.email || "")
   body.set("contribution[problem_id]", report.problemId || "")
+  if (report.clientKey) body.set("contribution[client_key]", report.clientKey)
 
   const wait = CAPTCHA_THRESHOLD_MS - (Date.now() - started)
   if (wait > 0) await new Promise(resolve => setTimeout(resolve, wait))

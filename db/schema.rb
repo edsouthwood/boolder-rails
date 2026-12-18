@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_06_120000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_18_120000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pg_stat_statements"
@@ -199,7 +199,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_06_120000) do
     t.string "area_name"
     t.bigint "merge_topo_id"
     t.bigint "crag_suggestion_id"
+    t.string "client_key"
     t.index ["area_id"], name: "index_contributions_on_area_id"
+    t.index ["client_key"], name: "index_contributions_on_client_key", unique: true, where: "(client_key IS NOT NULL)"
     t.index ["crag_suggestion_id"], name: "index_contributions_on_crag_suggestion_id"
     t.index ["merge_topo_id"], name: "index_contributions_on_merge_topo_id"
     t.index ["problem_id"], name: "index_contributions_on_problem_id"
