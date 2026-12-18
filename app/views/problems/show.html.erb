@@ -146,6 +146,7 @@
               <div data-map-return-target="seeOnMapLabel"><%= t("problem.see_on_map") %></div>
             </div>
           <% end %>
+          <%= render "shared/grid_reference", reference: @problem.grid_reference, class: "ml-8" %>
         <% end %>
 
         <% if @problem.bleau_info_id.present? %>
