@@ -1,5 +1,5 @@
 import { Controller } from "@hotwired/stimulus"
-import { sendReport, queueReport, queuedReports, RetryLater, SpamCheckFailed } from "offline_reports"
+import { newReport, sendReport, queueReport, queuedReports, RetryLater, SpamCheckFailed } from "offline_reports"
 import { matchCached } from "offline_areas"
 
 // "Report a mistake" form. Sends via offline_reports.js; with no connection the
@@ -42,13 +42,13 @@ export default class extends Controller {
     event.preventDefault()
     if (this.sending) return
     const data = new FormData(this.formTarget)
-    const report = {
+    const report = newReport({
       comment: data.get("contribution[comment]"),
       name: data.get("contribution[contributor_name]"),
       email: data.get("contribution[contributor_email]"),
       problemId: data.get("contribution[problem_id]"),
       problemLabel: this.aboutTarget.classList.contains("hidden") ? "" : this.aboutNameTarget.textContent
-    }
+    })
 
     this.sending = true
     this.setBusy(true)

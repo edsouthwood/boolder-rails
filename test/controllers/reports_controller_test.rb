@@ -20,6 +20,8 @@ class ReportsControllerTest < ActionDispatch::IntegrationTest
   end
 
   setup do
+    # Several tests post more than the five reports an IP may send in ten minutes
+    Rack::Attack.reset!
     @area = Area.create!(name: "Report Tor", slug: "report-tor", published: true)
     @problem = @area.problems.create!(name: "Flagpole", grade: "5", steepness: "wall")
   end
@@ -56,6 +58,37 @@ class ReportsControllerTest < ActionDispatch::IntegrationTest
     end
     assert_response :created
     assert_nil Contribution.last.problem
+  end
+
+  # offline_reports.js retries a send whose reply never arrived, though the server may have
+  # saved it. The report's client key, made once in the browser, turns the retry into a no-op.
+  test "a report sent twice with the same client key is saved and emailed once" do
+    params = { "contribution[comment]" => "Grade is wrong", "contribution[client_key]" => "3f1c2a9e-key" }
+
+    assert_difference "Contribution.count", 1 do
+      assert_enqueued_emails 1 do
+        2.times do
+          fields = fresh_form_fields
+          travel 10.seconds do
+            post reports_url, headers: { "Accept" => "application/json" }, params: fields.merge(params)
+          end
+          assert_response :created
+        end
+      end
+    end
+    assert_equal "3f1c2a9e-key", Contribution.last.client_key
+  end
+
+  test "reports without a client key are never treated as repeats" do
+    assert_difference "Contribution.count", 2 do
+      2.times do
+        fields = fresh_form_fields
+        travel 10.seconds do
+          post reports_url, headers: { "Accept" => "application/json" },
+            params: fields.merge("contribution[comment]" => "Same words")
+        end
+      end
+    end
   end
 
   test "JSON says so when the spam checks reject a report" do

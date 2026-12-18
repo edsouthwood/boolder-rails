@@ -10,20 +10,19 @@ class ReportsController < ApplicationController
   # HTML for a plain form post; JSON for report_form_controller.js / offline_reports.js,
   # which send (or later replay) the form via fetch and need to know whether it worked.
   def create
+    # A retry of a report already saved (its first reply was lost): say it worked, once.
+    return render_saved if repeated_report?
+
     @contribution = Contribution.new(contribution_params)
     @contribution.problem = Problem.find_by(id: params.dig(:contribution, :problem_id))
 
     remember_contributor(@contribution)
 
-    if @contribution.save
-      flash[:notice] = t("views.reports.new.flash_success")
-
+    if save_once
       ContributeMailer.with(contribution: @contribution).new_contribution_email.deliver_later
-
-      respond_to do |format|
-        format.html { redirect_to contribute_path }
-        format.json { render json: { ok: true }, status: :created }
-      end
+      render_saved
+    elsif @duplicate
+      render_saved
     else
       respond_to do |format|
         format.html { render "new", status: :unprocessable_entity }
@@ -33,6 +32,30 @@ class ReportsController < ApplicationController
   end
 
   private
+
+  def client_key
+    params.dig(:contribution, :client_key).presence
+  end
+
+  def repeated_report?
+    client_key && Contribution.exists?(client_key: client_key)
+  end
+
+  # Two copies of one report can arrive together; the unique index lets only one in.
+  def save_once
+    @contribution.save
+  rescue ActiveRecord::RecordNotUnique
+    @duplicate = true
+    false
+  end
+
+  def render_saved
+    flash[:notice] = t("views.reports.new.flash_success")
+    respond_to do |format|
+      format.html { redirect_to contribute_path }
+      format.json { render json: { ok: true }, status: :created }
+    end
+  end
 
   # invisible_captcha honeypot tripped — silently drop and send the bot home.
   def handle_spam
@@ -56,7 +79,7 @@ class ReportsController < ApplicationController
 
   def contribution_params
     params.require(:contribution).permit(
-      :comment, :contributor_name, :contributor_email
+      :comment, :contributor_name, :contributor_email, :client_key
     )
   end
 end
