@@ -27,13 +27,16 @@ trap 'rm -f "$body_file" "$err_file"' EXIT
 
 # check_page NAME PATH [TEXT]: expects HTTP 200 and, if given, TEXT in the body.
 check_page() {
-  local name="$1" path="$2" text="${3:-}" status="" problem=""
+  local name="$1" path="$2" text="${3:-}" status="" problem="" failed_checks=""
   for attempt in $(seq 1 "$ATTEMPTS"); do
     status="$(curl "${CURL_OPTS[@]}" -o "$body_file" -w '%{http_code}' "${BASE}${path}" 2>"$err_file")"
     if [[ "$status" == "000" ]]; then
       problem="no response ($(head -c 200 "$err_file" | tr -d '\n'))"
     elif [[ "$status" != "200" ]]; then
       problem="HTTP ${status}"
+      # /healthcheck lists its failed checks ("FAIL background jobs"): include them
+      failed_checks="$(grep '^FAIL ' "$body_file" 2>/dev/null | cut -c6- | paste -sd, - || true)"
+      [[ -n "$failed_checks" ]] && problem="${problem}: failed ${failed_checks}"
     elif [[ -n "$text" ]] && ! grep -q "$text" "$body_file"; then
       problem="200 but the page doesn't contain \"${text}\""
     else
@@ -63,7 +66,9 @@ check_certificate() {
   fi
 }
 
-check_page "Health check" "/up"
+# /healthcheck (HealthchecksController): database writes, background jobs, photo disk space.
+# Deeper than Rails' /up, which only shows the app booted.
+check_page "Health check" "/healthcheck"
 check_page "Home page" "/" "Bouldering on Dartmoor"
 check_certificate
 

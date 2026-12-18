@@ -250,7 +250,9 @@ A GitHub Actions workflow, `.github/workflows/uptime.yml`, checks the live site 
 15 minutes (at :07, :22, :37 and :52) from GitHub's servers. It still works when this machine
 or its internet connection is down. It runs `script/uptime_check.sh`, which checks that:
 
-- `https://bowda.rocks/up` returns 200
+- `https://bowda.rocks/healthcheck` returns 200: the database accepts writes, background jobs
+  (emails) are running, and the photo disk has at least 2 GB free. A failure names the check,
+  e.g. "HTTP 503: failed background jobs". Open the address in a browser to see every check.
 - `/` returns 200 and contains "Bouldering on Dartmoor", so a Caddy error page or a parked
   domain doesn't count as up
 - the HTTPS certificate has at least 14 days left (Caddy normally renews at 30)

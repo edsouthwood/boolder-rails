@@ -13,6 +13,7 @@ bin/setup          # First-time setup: bundle, db:prepare
 bin/dev            # Development: Rails server + Tailwind CSS watcher (via Foreman)
 bin/rails server   # Rails only (no Tailwind watch)
 
+bin/ci             # Every check below, stopping at the first failure (config/ci.rb). Run before a PR
 bin/rubocop        # Lint Ruby (rubocop-rails-omakase style)
 bin/brakeman       # Security scan
 bin/importmap audit  # JS dependency audit
