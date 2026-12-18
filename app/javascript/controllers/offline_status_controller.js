@@ -1,11 +1,12 @@
 import { Controller } from "@hotwired/stimulus"
+import { CACHE_NAMES as NAMES } from "offline_caches"
 
 // Debug read-out for the offline feature (/offline-status): reports the
 // service worker version, per-cache entry counts, the pinned base-map tile snapshot,
 // and — for each saved area — how many of its tracked URLs are actually present in
 // Cache Storage. Read-only; nothing here mutates the caches.
 
-const CACHE_NAMES = ["app-v1", "topos-v1", "map-v1", "images-v1"]
+const CACHE_NAMES = Object.values(NAMES)
 const TILEJSON_URL = "https://tiles.openfreemap.org/planet"
 const STYLE_URL = "https://tiles.openfreemap.org/styles/liberty"
 
@@ -89,7 +90,7 @@ export default class extends Controller {
     const template = (tilejson.tiles || [])[0] || ""
     const snapshotPrefix = template.split("{")[0]
 
-    const mapKeys = await (await caches.open("map-v1")).keys()
+    const mapKeys = await (await caches.open(NAMES.map)).keys()
     const tiles = mapKeys.filter(r => snapshotPrefix && r.url.startsWith(snapshotPrefix)).length
     const glyphs = mapKeys.filter(r => r.url.includes("/fonts/")).length
     const sprites = mapKeys.filter(r => r.url.includes("/sprites/")).length

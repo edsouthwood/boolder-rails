@@ -26,6 +26,8 @@ import { createRequire } from "module"
 import { mkdtempSync, rmSync, mkdirSync } from "fs"
 import { tmpdir } from "os"
 import { join } from "path"
+// The app's cache names, so this check can't drift from them (docs/offline.md)
+import { CACHE_NAMES } from "../app/javascript/offline_caches.js"
 
 const require = createRequire(import.meta.url)
 const { chromium } = require("playwright")
@@ -120,10 +122,10 @@ async function checkDownloadsPage(page, state) {
   // Pretend the second area was saved under an older tile snapshot: its tiles now
   // live under a different URL than the pinned TileJSON points to.
   const FAKE = "/planet/19990101_000000_pt/"
-  const fakeTiles = await page.evaluate(async ({ s, fake }) => {
+  const fakeTiles = await page.evaluate(async ({ s, fake, mapCache }) => {
     const key = `offline_area_${s}`
     const state = JSON.parse(localStorage.getItem(key))
-    const cache = await caches.open("map-v1")
+    const cache = await caches.open(mapCache)
     const isTile = url => /\/planet\/[^/]+\/\d+\/\d+\/\d+\.\w+$/.test(url)
     const fakes = []
     state.mapKeys = await Promise.all(state.mapKeys.map(async url => {
@@ -135,7 +137,7 @@ async function checkDownloadsPage(page, state) {
     }))
     localStorage.setItem(key, JSON.stringify(state))
     return fakes
-  }, { s: SECOND_SLUG, fake: FAKE })
+  }, { s: SECOND_SLUG, fake: FAKE, mapCache: CACHE_NAMES.map })
 
   // Pretend the first area's saved copy is from an older version of the area.
   await page.evaluate(s => {
@@ -157,10 +159,10 @@ async function checkDownloadsPage(page, state) {
   const secondTiles = second.mapKeys.filter(url => /\/planet\/[^/]+\/\d+\/\d+\/\d+\.\w+$/.test(url))
   check(secondTiles.length > 0 && !secondTiles.some(url => url.includes(FAKE)) && (await allPresent(secondTiles)) === null,
     `snapshot: ${SECOND_SLUG}'s tiles moved to the current snapshot (${secondTiles.length})`)
-  const leftovers = await page.evaluate(async urls => {
-    const cache = await caches.open("map-v1")
+  const leftovers = await page.evaluate(async ({ urls, mapCache }) => {
+    const cache = await caches.open(mapCache)
     return (await Promise.all(urls.map(url => cache.match(url)))).filter(Boolean).length
-  }, fakeTiles)
+  }, { urls: fakeTiles, mapCache: CACHE_NAMES.map })
   check(leftovers === 0, `snapshot: old-snapshot tiles removed (${leftovers} of ${fakeTiles.length} left)`)
 
   await page.click(`${row(SECOND_SLUG)} button[data-action$="#remove"]`)
@@ -277,7 +279,7 @@ try {
   check(state.problemUrls?.length > 0, `problem pages listed (${state?.problemUrls?.length})`)
   check(state.mapKeys?.length > 10, `map files tracked (${state?.mapKeys?.length})`)
   check(!!state.name && state.path === new URL(AREA_URL).pathname, `area name and page stored (${state?.name})`)
-  const imageCount = await page.evaluate(async () => (await (await caches.open("images-v1")).keys()).length)
+  const imageCount = await page.evaluate(async name => (await (await caches.open(name)).keys()).length, CACHE_NAMES.images)
   check(imageCount > 0, `area/home page photos cached (${imageCount})`)
 
   const problemUrl = BASE_URL + state.problemUrls[0]

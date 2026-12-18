@@ -1,10 +1,15 @@
-// Bump on every change so DevTools/offline-status can confirm which version is live.
-const SW_VERSION = '9'
+<%# Served at /service-worker.js by Rails::PwaController (config/routes.rb). %>
+// The deploy's git revision, shown on /offline-status to confirm which version is live.
+// It changes with every deploy, so each deploy installs a fresh worker; the caches below
+// keep their names, so nothing saved is lost.
+const SW_VERSION = <%= raw AppRevision.current.to_json %>
 
-const APP_CACHE = 'app-v1'
-const TOPO_CACHE = 'topos-v1'
-const MAP_CACHE = 'map-v1'
-const IMAGE_CACHE = 'images-v1'
+// From app/javascript/offline_caches.js, the one place the names are written (docs/offline.md)
+<% names = OfflineCaches.names %>
+const APP_CACHE = <%= raw names.fetch("app").to_json %>
+const TOPO_CACHE = <%= raw names.fetch("topos").to_json %>
+const MAP_CACHE = <%= raw names.fetch("map").to_json %>
+const IMAGE_CACHE = <%= raw names.fetch("images").to_json %>
 const CACHES = [APP_CACHE, TOPO_CACHE, MAP_CACHE, IMAGE_CACHE]
 
 // How long to wait for the network before falling back to cache. On a poor signal

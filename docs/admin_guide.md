@@ -1735,7 +1735,7 @@ unchanged: there is no back control and the link under the photo still reads
 ### How it works (for developers)
 
 
-- A **service worker** (`public/service-worker.js`, versioned via `SW_VERSION`) serves the
+- A **service worker** (`app/views/pwa/service-worker.js.erb`, served at `/service-worker.js`; its `SW_VERSION` is the deploy's git revision, shown on `/offline-status`) serves the
   cached assets when offline: cache-first for map tiles, map libraries and fingerprinted
   `/assets/`; network-first (with offline fallback) for the GeoJSON and HTML pages;
   cache-first for topo images. HTML matching covers both real navigations *and* Turbo

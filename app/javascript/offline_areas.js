@@ -1,19 +1,20 @@
 // Saving areas for offline use: downloads everything an area needs into Cache Storage
-// (served by public/service-worker.js) and tracks each saved area in localStorage
+// (served by app/views/pwa/service-worker.js.erb) and tracks each saved area in localStorage
 // under `offline_area_<slug>`. Shared by the area page's save button
 // (offline_download_controller.js), "My downloads" (offline_downloads_controller.js)
 // and the home page's saved list (saved_areas_controller.js).
+import { CACHE_NAMES } from "offline_caches"
 
 // Base map style. Keep in sync with MAP_STYLE_URL in mapbox_controller.js (the live map).
 const MAP_STYLE_URL = "https://tiles.openfreemap.org/styles/liberty"
 
-export const TOPO_CACHE = "topos-v1"
-export const APP_CACHE = "app-v1"
-export const MAP_CACHE = "map-v1"
-export const IMAGE_CACHE = "images-v1"
+export const TOPO_CACHE = CACHE_NAMES.topos
+export const APP_CACHE = CACHE_NAMES.app
+export const MAP_CACHE = CACHE_NAMES.map
+export const IMAGE_CACHE = CACHE_NAMES.images
 
 // Cross-origin hosts the service worker serves offline. Keep in sync with
-// MAP_ASSET_HOSTS in public/service-worker.js: anything else (e.g. the Bugsnag
+// MAP_ASSET_HOSTS in app/views/pwa/service-worker.js.erb: anything else (e.g. the Bugsnag
 // script, whose CDN refuses CORS fetches) would never be served from cache anyway.
 const OFFLINE_ASSET_HOSTS = ["tiles.openfreemap.org", "cdn.jsdelivr.net", "ga.jspm.io"]
 
