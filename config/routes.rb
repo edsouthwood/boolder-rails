@@ -1,5 +1,7 @@
 Rails.application.routes.draw do
   get "up" => "rails/health#show", as: :rails_health_check
+  # Database writes, background jobs and photo disk space; polled by script/uptime_check.sh
+  get "healthcheck" => "healthchecks#show", as: :healthcheck
   mount MissionControl::Jobs::Engine, at: "/jobs"
 
   get "/manifest", to: "pwa/manifests#show", defaults: { format: :json }, as: :pwa_manifest
