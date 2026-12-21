@@ -6,6 +6,9 @@
 # no `path`, so offline search skips them. A hull and its point carry shapeZoom, the zoom from
 # which the hull is big enough to replace the circle.
 class AreaLabelsController < ApplicationController
+  # Group hulls cover ground between crags, so only from here (map_layers.js GROUP_HULL_MIN_ZOOM)
+  GROUP_HULL_MIN_ZOOM = 10
+
   def index
     factory = RGeo::GeoJSON::EntityFactory.instance
     areas = Area.published.includes(:cluster).to_a
@@ -50,7 +53,7 @@ class AreaLabelsController < ApplicationController
       }
       extra = {}
       if (hull = CragHulls.group(crags.filter_map { |crag| hulls[crag.id] }))
-        extra[:shapeZoom] = CragHulls.shape_zoom(hull[:diameter_m], b[:south_west][:lat], min: 8, max: 11)
+        extra[:shapeZoom] = CragHulls.shape_zoom(hull[:diameter_m], b[:south_west][:lat], min: GROUP_HULL_MIN_ZOOM, max: 11, min_pixels: CragHulls::GROUP_MIN_PIXELS)
         hull_features << factory.feature(hull[:geometry], "grouphull-#{group.id}", { kind: "groupHull", name: group.name, **bounds, **extra })
       end
 

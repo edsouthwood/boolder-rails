@@ -66,14 +66,16 @@ class CragHulls
     { geometry: FACTORY.parse_wkt(wkt), diameter_m: diagonal.to_f }
   end
 
-  # The first whole map zoom at which a hull is at least MIN_PIXELS wide, within min..max.
+  # The first whole map zoom at which a hull is at least min_pixels wide, within min..max.
   # MapLibre's world is 512 px wide at zoom 0; width is taken as the box diagonal / sqrt 2.
-  MIN_PIXELS = 24
-  def self.shape_zoom(diameter_m, lat, min:, max:)
+  # Group hulls are drawn faintly, so they need more room (GROUP_MIN_PIXELS) to read.
+  MIN_PIXELS = 12
+  GROUP_MIN_PIXELS = 40
+  def self.shape_zoom(diameter_m, lat, min:, max:, min_pixels: MIN_PIXELS)
     metres_per_px_z0 = 40_075_016.686 * Math.cos(lat * Math::PI / 180) / 512
     width = diameter_m / Math.sqrt(2)
     return max unless width.positive?
 
-    Math.log2(MIN_PIXELS * metres_per_px_z0 / width).ceil.clamp(min, max)
+    Math.log2(min_pixels * metres_per_px_z0 / width).ceil.clamp(min, max)
   end
 end

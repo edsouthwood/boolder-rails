@@ -51,6 +51,8 @@ export function areaVisibilityFilter(splitZoom = GROUP_SPLIT_ZOOM) {
 export const POINT_ONLY = ['==', ['geometry-type'], 'Point']
 const POLYGONS = ['match', ['geometry-type'], ['Polygon', 'MultiPolygon'], true, false]
 export const CRAG_HULL_FILTER = ['all', POLYGONS, ['==', ['get', 'kind'], 'hull']]
+// Group hulls cover ground between crags, so they only show from here (AreaLabelsController)
+export const GROUP_HULL_MIN_ZOOM = 10
 export const GROUP_HULL_FILTER = ['all', POLYGONS, ['==', ['get', 'kind'], 'groupHull']]
 
 // `shown` from a feature's shapeZoom (the zoom its hull is big enough to see), `hidden` before
@@ -316,23 +318,23 @@ export function addMapLayers(map, options) {
       'id': 'areas-group-hulls',
       'type': 'fill',
       'source': 'areas',
-      'minzoom': 8,
+      'minzoom': GROUP_HULL_MIN_ZOOM,
       'maxzoom': GROUP_SPLIT_ZOOM,
       'filter': GROUP_HULL_FILTER,
-      'paint': { 'fill-color': '#6F767A', 'fill-opacity': shapeShownExpression(0.12, 0) },
+      'paint': { 'fill-color': '#6F767A', 'fill-opacity': shapeShownExpression(0.06, 0) },
     });
     map.addLayer({
       'id': 'areas-group-hulls-outline',
       'type': 'line',
       'source': 'areas',
-      'minzoom': 8,
+      'minzoom': GROUP_HULL_MIN_ZOOM,
       'maxzoom': GROUP_SPLIT_ZOOM,
       'filter': GROUP_HULL_FILTER,
       'paint': {
         'line-color': '#6F767A',
         'line-width': 1,
         'line-dasharray': [3, 2],
-        'line-opacity': shapeShownExpression(0.7, 0),
+        'line-opacity': shapeShownExpression(0.45, 0),
       },
     });
     map.addLayer({
@@ -369,8 +371,10 @@ export function addMapLayers(map, options) {
         'circle-stroke-opacity': shapeShownExpression(0, 0.5),
         'circle-radius': [
           'interpolate', ['linear'], ['zoom'],
-          8,  ['interpolate', ['linear'], ['get', 'problemCount'], 0, 4,  50, 10, 250, 18],
-          12, ['interpolate', ['linear'], ['get', 'problemCount'], 0, 7,  50, 18, 250, 32],
+          // Small crags still get a circle you can see and tap; big ones stay modest at 12+
+          // so the hull that replaces the circle doesn't look like the crag shrinking
+          8,  ['interpolate', ['linear'], ['get', 'problemCount'], 0, 6,  50, 10, 250, 16],
+          12, ['interpolate', ['linear'], ['get', 'problemCount'], 0, 9,  50, 13, 250, 18],
         ],
       },
     });

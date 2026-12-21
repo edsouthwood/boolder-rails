@@ -80,5 +80,6 @@ class CragHullsTest < ActiveSupport::TestCase
     assert_equal 12, CragHulls.shape_zoom(5_000, LAT, min: 12, max: 15)
     assert_equal 15, CragHulls.shape_zoom(10, LAT, min: 12, max: 15)
     assert_operator CragHulls.shape_zoom(400, LAT, min: 12, max: 15), :<, CragHulls.shape_zoom(100, LAT, min: 12, max: 15)
+    assert_operator CragHulls.shape_zoom(1_000, LAT, min: 8, max: 14, min_pixels: 40), :>, CragHulls.shape_zoom(1_000, LAT, min: 8, max: 14)
   end
 end

@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test"
-import { addMapLayers, approachPopupHtml, areaVisibilityFilter, CRAG_HULL_FILTER, GROUP_HULL_FILTER, GROUP_SPLIT_ZOOM, POINT_ONLY, shapeShownExpression, gradeColorExpression, gradeStrokeExpression, gradeTextColorExpression, parkingPopupHtml, PARKING_FILTER, PROBLEM_POINT_FILTER } from "map_layers"
+import { addMapLayers, approachPopupHtml, areaVisibilityFilter, CRAG_HULL_FILTER, GROUP_HULL_FILTER, GROUP_HULL_MIN_ZOOM, GROUP_SPLIT_ZOOM, POINT_ONLY, shapeShownExpression, gradeColorExpression, gradeStrokeExpression, gradeTextColorExpression, parkingPopupHtml, PARKING_FILTER, PROBLEM_POINT_FILTER } from "map_layers"
 
 const palette = { colors: [["#FFFFFF", ["3", "4"]], ["#00AA00", ["5"]]], unknown: "#999", outline: "#555" }
 
@@ -152,6 +152,7 @@ describe("crag hulls", () => {
     addMapLayers(map, { areaLabelsSource: "/area-labels.geojson" })
     for (const id of ["areas-circles", "areas"]) expect(layers.find(l => l.id === id).filter).toContainEqual(POINT_ONLY)
     expect(layers.find(l => l.id === "areas-group-hulls").maxzoom).toBe(GROUP_SPLIT_ZOOM)
+    expect(layers.find(l => l.id === "areas-group-hulls").minzoom).toBe(GROUP_HULL_MIN_ZOOM)
     expect(layers.find(l => l.id === "areas-hulls").minzoom).toBe(GROUP_SPLIT_ZOOM)
   })
 })

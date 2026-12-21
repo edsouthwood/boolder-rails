@@ -83,7 +83,7 @@ class OfflineSearchDataTest < ActionDispatch::IntegrationTest
     group_hull = features.find { |f| f["id"] == "grouphull-#{group.id}" }
     assert_equal "groupHull", group_hull.dig("properties", "kind")
     assert_not group_hull["properties"].key?("path")
-    assert_includes 8..11, group_hull.dig("properties", "shapeZoom")
+    assert_includes 10..11, group_hull.dig("properties", "shapeZoom")
 
     assert_equal 2, features.count { |f| f.dig("geometry", "type") != "Point" }, "no hull for an unmapped or unpublished crag"
   end
