@@ -504,7 +504,7 @@ grade chart, offline download and area admins; the group only links them.
   problems) instead of its crags; from zoom 12 (a few km across) the crags replace it. Tapping
   the group's point zooms in until its crags appear.
 - **Hidden** until one of its crags is published.
-- **Parking** belongs to each crag, not the group: add it under POIs and Routes for each crag
+- **Parking** belongs to each crag, not the group: add it on each crag's **Parking** tab
   (or a **Parking** folder in a map points import), and it shows on the group's page.
 - **Deleting** a group keeps its crags; they just stop being grouped.
 
@@ -1349,13 +1349,27 @@ Circuits group problems by colour and difficulty range, following the Fontainebl
 
 ## POIs and Routes
 
-Points of Interest (parking areas, train stations, bus stops) help users navigate to climbing areas.
+### Parking tab (area admins)
 
-**Admin → POIs** — manage POI records (super admin only)
+Each crag's tool bar has a **Parking** tab: where to park and how far the walk is.
 
-**Admin → POI Routes** — link POIs to areas with distance and transport type
+- **Add parking**: pick a spot that's already on the map near the crag (it may serve another
+  crag too), or give a new one a name and its latitude/longitude (paste "50.59, -3.71" from a
+  map into either box). Then enter the distance to the crag in metres, on foot or by bike.
+- **On the public map** each spot is a dark granite **P** (the base map's own car parks are blue squares) from zoom 12. Tapping it shows its name, the
+  crags it serves with walking time, the grid reference and a **Directions** link (Google Maps).
+  It is also in the crag page's Access list and is saved with offline downloads. Only published
+  crags' parking shows.
+- **A spot shared with a crag you don't look after** can't be renamed or moved by you (a super
+  admin can), but you can still change your own crag's distance or remove the spot from your crag.
+- **Remove** takes the spot off this crag only; it stays for any other crag using it.
 
-POI routes appear on the area edit page and are shown in the mobile app.
+Walking time is distance ÷ 80 m a minute, rounded to 5 minutes (2 minutes when very close).
+
+### POIs and POI Routes (super admins)
+
+**Admin → POIs** and **Admin → POI Routes** list every spot and link across all crags, for
+tidying up. A **Parking** folder in a map points import also creates parking.
 
 ---
 

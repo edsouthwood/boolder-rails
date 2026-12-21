@@ -41,6 +41,12 @@ Rails.application.routes.draw do
       get  "descriptions",         to: "problem_descriptions#new",     as: :problem_descriptions
       post "descriptions/preview", to: "problem_descriptions#preview", as: :problem_descriptions_preview
       post "descriptions",         to: "problem_descriptions#create"
+      get    "parking",          to: "area_parking#index",  as: :parking
+      get    "parking/new",      to: "area_parking#new",    as: :new_parking
+      post   "parking",          to: "area_parking#create"
+      get    "parking/:id/edit", to: "area_parking#edit",   as: :edit_parking
+      patch  "parking/:id",      to: "area_parking#update", as: :parking_route
+      delete "parking/:id",      to: "area_parking#destroy"
     end
     resources :problems, except: :index do
       patch :visibility, on: :member

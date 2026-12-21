@@ -257,7 +257,7 @@ systemctl --user status boolder-backup.timer</pre>
           <li><strong>Make one:</strong> Admin → Areas → <strong>Crag groups</strong> → New crag group. Give it a name, an address (<code class="bg-gray-100 px-1 rounded">bovey-woods</code> gives <code class="bg-gray-100 px-1 rounded">/dartmoor/bovey-woods</code>; it can't be a crag's address), an introduction, and tick its crags. A crag can be in one group.</li>
           <li><strong>Add a crag later:</strong> choose <strong>Crag group</strong> on the crag's edit form.</li>
           <li><strong>Visitors see</strong> a group page with each published crag, its grades and parking, and a map of the whole group; the group in its place on the crags list with its crags under it; "Part of …" and "Also in …" on each crag's page; and the group in search. On the map, zoomed out, the group is one point instead of its crags; from zoom 12 its crags replace it.</li>
-          <li>Hidden until one of its crags is published. Parking stays on each crag (POIs and Routes). Deleting a group keeps its crags.</li>
+          <li>Hidden until one of its crags is published. Parking stays on each crag (its Parking tab). Deleting a group keeps its crags.</li>
         </ul>
       </div>
     </section>
@@ -736,11 +736,14 @@ rails import:problems FOLDER=/path/to/haytor</pre>
     <section id="pois">
       <%= render "admin/docs/section_header", title: "POIs and Routes" %>
       <div class="prose-content text-sm text-gray-700 space-y-4">
-        <p>Points of Interest (parking, train stations) help users navigate to areas.</p>
+        <p>Each crag's tool bar has a <strong>Parking</strong> tab: where to park and how far the walk is.</p>
         <ul class="list-disc list-inside space-y-1 text-gray-600">
-          <li><strong>Admin → POIs</strong> — manage POI records (super admin only)</li>
-          <li><strong>Admin → POI Routes</strong> — link POIs to areas with distance and transport type</li>
-          <li>POI routes appear on the area edit page and in the mobile app</li>
+          <li><strong>Add parking</strong>: pick a spot already on the map near the crag (it may serve another crag too), or give a new one a name and its latitude/longitude (paste "50.59, -3.71" into either box). Then enter the distance to the crag in metres, on foot or by bike.</li>
+          <li><strong>On the public map</strong> each spot is a dark granite <strong>P</strong> (the base map's own car parks are blue squares) from zoom 12. Tapping it shows its name, the crags it serves with walking time, the grid reference and a <strong>Directions</strong> link. It is also in the crag page's Access list and saved with offline downloads. Only published crags' parking shows.</li>
+          <li><strong>A spot shared with a crag you don't look after</strong> can't be renamed or moved by you (a super admin can), but you can change your own crag's distance or remove the spot from your crag.</li>
+          <li><strong>Remove</strong> takes the spot off this crag only.</li>
+          <li>Walking time is distance ÷ 80&nbsp;m a minute, rounded to 5 minutes (2 when very close).</li>
+          <li><strong>Admin → POIs</strong> and <strong>Admin → POI Routes</strong> (super admins) list every spot and link across all crags, for tidying up.</li>
         </ul>
       </div>
     </section>

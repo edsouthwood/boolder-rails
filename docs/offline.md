@@ -56,6 +56,9 @@ In order (first match wins), GET only:
 4. Other hosts: not intercepted.
 5. `/assets/*`: cache-first into `map-v1` (fingerprinted, so a URL never changes meaning).
 6. `/map-data.geojson`, `/area-labels.geojson`: network-first, else cached, else an empty FeatureCollection.
+   Map-data holds problems, boulder outlines and parking points (`kind: "parking"`, since
+   OFFLINE_FORMAT 6). Only problems carry `name`/`path`/`id`, which offline search and the report
+   form read; anything else added to map-data must stay off those keys.
 7. `/proxy/topos/*`: cache-first into `topos-v1`.
 8. Active Storage proxy URLs: cache-first into `images-v1`.
 9. HTML (navigations and Turbo visits): network-first into `app-v1`; offline, the cached page,
@@ -85,8 +88,9 @@ style, low-zoom tiles, app assets) stay.
 
 ## When saved copies count as out of date
 
-`Area.offline_versions` fingerprints everything a save contains (problems, boulders, lines,
-topos and their photos, the cover, the area's `updated_at`) plus `Area::OFFLINE_FORMAT`.
+`Area.offline_versions` fingerprints everything a save contains (problems, boulders, parking
+routes and their spots, lines, topos and their photos, the cover, the area's `updated_at`) plus
+`Area::OFFLINE_FORMAT`.
 When the server's fingerprint differs from the saved `version`, the area shows "Update".
 
 - Data edits change the fingerprint by themselves.

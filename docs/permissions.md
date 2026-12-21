@@ -37,6 +37,7 @@ login. Signed in is not enough: an area admin must be kept to their areas.
 |---|---|
 | Super admins only (accounts, audits, stats, new areas, crag groups) | `before_action :require_super_admin` |
 | An action on one area's data | `require_area_access(area.slug)`, usually in a `before_action` lambda after the record is loaded |
+| A record shared by several areas (a parking spot) | Check every area it serves: `Poi#editable_by?` lets an area admin rename or move a spot only if all its crags are theirs |
 | A list or queue across areas | Scope the query to the account, as `PhotoContribution.reviewable_by(current_admin_user)` does, or filter by `accessible_area_slugs` |
 | Showing or hiding a button | `current_admin_user.super_admin?` / `can_access_area?(slug)` in the view; the controller must still check |
 

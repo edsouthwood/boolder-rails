@@ -1,0 +1,26 @@
+<% add_breadcrumb "Dartmoor", admin_areas_path %>
+<% add_breadcrumb @area.name, admin_area_problems_path(area_slug: @area.slug, circuit_id: "first") %>
+<% add_breadcrumb "Parking", admin_area_parking_path(area_slug: @area.slug) %>
+<% add_breadcrumb @poi.name, nil, class: "active" %>
+<% area_toolbar @area, :parking %>
+
+<h1 class="my-3"><%= @poi.name %> for <%= @area.name %></h1>
+
+<%= form_with url: admin_area_parking_route_path(area_slug: @area.slug, id: @route.id), method: :patch, class: "max-w-3xl space-y-6" do %>
+  <div class="bg-white shadow sm:rounded-lg p-6 space-y-4">
+    <% editable = @poi.editable_by?(current_admin_user) %>
+    <% unless editable %>
+      <p class="text-sm text-amber-800 bg-amber-50 rounded p-2">
+        This spot is also the parking for <%= @poi.areas.distinct.where.not(id: @area.id).pluck(:name).to_sentence %>,
+        which you don't look after, so only a super admin can rename or move it.
+      </p>
+    <% end %>
+    <%= render "poi_fields", poi: @poi, disabled: !editable %>
+  </div>
+
+  <div class="bg-white shadow sm:rounded-lg p-6">
+    <%= render "route_fields", route: @route %>
+  </div>
+
+  <button type="submit" class="btn">Save</button>
+<% end %>

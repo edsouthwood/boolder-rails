@@ -173,7 +173,7 @@ class Area < ApplicationRecord
   end
 
   # A short fingerprint of everything "Save for offline" stores for an area (problems,
-  # boulders, topo lines and photos, cover): it changes whenever any of them do, so a
+  # boulders, parking, topo lines and photos, cover): it changes whenever any of them do, so a
   # device can tell its saved copy is out of date. Batched so a page listing every area
   # costs a handful of queries. Returns { area_id => "1a2b3c4d5e6f" }.
   def self.offline_versions(areas)
@@ -183,6 +183,7 @@ class Area < ApplicationRecord
     parts = [
       Problem.where(area_id: ids).group(by_area).pluck(by_area, latest[:problems]),
       Boulder.where(area_id: ids).group(:area_id).pluck(:area_id, latest[:boulders]),
+      PoiRoute.joins(:poi).where(area_id: ids).group("poi_routes.area_id").pluck("poi_routes.area_id", latest[:parking]),
       Line.reorder(nil).joins(:problem).where(problems: { area_id: ids }).group(by_area).pluck(by_area, latest[:lines]),
       Topo.published.joins(lines: :problem).where(problems: { area_id: ids }).group(by_area)
         .pluck(by_area, latest[:topos], Arel.sql("array_agg(DISTINCT topos.id ORDER BY topos.id)")),
@@ -205,14 +206,16 @@ class Area < ApplicationRecord
   # 2: map-data problems carry areaName, area-labels carry path (offline search).
   # 3: problem pages link "Report a mistake"; the report form is saved too.
   # 5: the area's boulders page is saved too.
-  OFFLINE_FORMAT = 5
+  # 6: map-data carries parking points.
+  OFFLINE_FORMAT = 6
 
   # Literal (non-interpolated) "latest change + row count" expressions per table.
   OFFLINE_VERSION_LATEST = {
     problems: Arel.sql("max(problems.updated_at), count(*)"),
     boulders: Arel.sql("max(boulders.updated_at), count(*)"),
     lines: Arel.sql("max(lines.updated_at), count(*)"),
-    topos: Arel.sql("max(topos.updated_at), count(*)")
+    topos: Arel.sql("max(topos.updated_at), count(*)"),
+    parking: Arel.sql("max(poi_routes.updated_at), max(pois.updated_at), count(*)")
   }.freeze
 
   def offline_version

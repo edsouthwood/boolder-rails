@@ -7,6 +7,8 @@ class PoiRoute < ApplicationRecord
   TRANSPORT_VALUES = %w[walking bike]
 
   validates :transport, inclusion: { in: TRANSPORT_VALUES }
+  validates :distance, numericality: { only_integer: true, greater_than: 0, less_than: 50_000 }
+  validates :poi_id, uniqueness: { scope: :area_id, message: "is already listed for this crag" }
 
   def bike?
     transport.to_s == "bike"

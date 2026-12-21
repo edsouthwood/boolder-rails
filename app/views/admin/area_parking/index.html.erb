@@ -1,0 +1,37 @@
+<% add_breadcrumb "Dartmoor", admin_areas_path %>
+<% add_breadcrumb @area.name, admin_area_problems_path(area_slug: @area.slug, circuit_id: "first") %>
+<% add_breadcrumb "Parking", nil, class: "active" %>
+<% area_toolbar @area, :parking %>
+
+<div class="flex items-center justify-between my-3">
+  <h1>Parking for <%= @area.name %></h1>
+  <%= link_to "Add parking", admin_area_new_parking_path(area_slug: @area.slug), class: "btn" %>
+</div>
+
+<p class="text-sm text-gray-600 max-w-3xl mb-4">
+  Where to park for this crag and how long the walk is. Each spot shows as a <strong>P</strong> on the public map
+  (from zoom 12) and in the Access list on the crag page, and is saved with offline downloads.
+</p>
+
+<% if @routes.empty? %>
+  <p class="text-gray-500">No parking yet.</p>
+<% else %>
+  <div class="bg-white shadow sm:rounded-lg divide-y divide-gray-200 max-w-3xl">
+    <% @routes.each do |route| %>
+      <div class="flex items-center gap-4 px-4 py-3">
+        <div class="flex-1 min-w-0">
+          <div class="font-semibold text-gray-900"><%= route.poi.name %></div>
+          <div class="text-sm text-gray-500">
+            <%= route.poi.grid_reference %> ·
+            <%= route.distance %> m, <%= route.distance_in_minutes %> min <%= route.bike? ? "by bike" : "walk" %>
+            <% others = route.poi.areas.distinct.where.not(id: @area.id).pluck(:name) %>
+            <% if others.any? %> · also for <%= others.to_sentence %><% end %>
+          </div>
+        </div>
+        <%= link_to "Edit", admin_area_edit_parking_path(area_slug: @area.slug, id: route.id), class: "text-granite font-semibold text-sm" %>
+        <%= link_to "Remove", admin_area_parking_route_path(area_slug: @area.slug, id: route.id), class: "text-red-700 text-sm",
+              data: { turbo_method: :delete, turbo_confirm: "Remove #{route.poi.name} from #{@area.name}? The parking spot stays for any other crag using it." } %>
+      </div>
+    <% end %>
+  </div>
+<% end %>
