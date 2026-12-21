@@ -657,7 +657,8 @@ Zoomed out, the public map shows each crag as a grey circle. Once the crag is bi
 screen, the circle becomes an outline drawn round its boulders: their outlines and pins, and
 the problems placed by hand. Estimated problem positions and hidden boulders don't count.
 Crag groups (such as Bovey Woods) get one faint dashed outline round all their crags while
-zoomed out, and that splits into the crag outlines where the group's crags appear. The
+zoomed out. Where the group's crags appear (zoom 12), its outline stays faintly underneath
+them, with the group's name on it, until zoom 14. The
 outlines are worked out automatically every time the map loads, so there's nothing to keep up
 to date.
 

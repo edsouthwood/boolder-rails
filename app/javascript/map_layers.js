@@ -53,6 +53,8 @@ const POLYGONS = ['match', ['geometry-type'], ['Polygon', 'MultiPolygon'], true,
 export const CRAG_HULL_FILTER = ['all', POLYGONS, ['==', ['get', 'kind'], 'hull']]
 // Group hulls cover ground between crags, so they only show from here (AreaLabelsController)
 export const GROUP_HULL_MIN_ZOOM = 10
+// ...and stay under the crag hulls a little past the split, then go (it's open moor by then)
+export const GROUP_HULL_MAX_ZOOM = 14
 export const GROUP_HULL_FILTER = ['all', POLYGONS, ['==', ['get', 'kind'], 'groupHull']]
 
 // `shown` from a feature's shapeZoom (the zoom its hull is big enough to see), `hidden` before
@@ -312,14 +314,14 @@ export function addMapLayers(map, options) {
     });
 
     // Hulls take over from the circles once they're big enough (shapeZoom). A group's hull
-    // covers the ground between its crags, so it's faint and dashed, and gives way to the
-    // tight crag hulls where the group splits.
+    // covers the ground between its crags, so it's faint and dashed. It stays under the crag
+    // hulls up to zoom 13, with the group's name on it (its point's label goes at the split).
     map.addLayer({
       'id': 'areas-group-hulls',
       'type': 'fill',
       'source': 'areas',
       'minzoom': GROUP_HULL_MIN_ZOOM,
-      'maxzoom': GROUP_SPLIT_ZOOM,
+      'maxzoom': GROUP_HULL_MAX_ZOOM,
       'filter': GROUP_HULL_FILTER,
       'paint': { 'fill-color': '#6F767A', 'fill-opacity': shapeShownExpression(0.06, 0) },
     });
@@ -328,7 +330,7 @@ export function addMapLayers(map, options) {
       'type': 'line',
       'source': 'areas',
       'minzoom': GROUP_HULL_MIN_ZOOM,
-      'maxzoom': GROUP_SPLIT_ZOOM,
+      'maxzoom': GROUP_HULL_MAX_ZOOM,
       'filter': GROUP_HULL_FILTER,
       'paint': {
         'line-color': '#6F767A',
@@ -376,6 +378,30 @@ export function addMapLayers(map, options) {
           8,  ['interpolate', ['linear'], ['get', 'problemCount'], 0, 6,  50, 10, 250, 16],
           12, ['interpolate', ['linear'], ['get', 'problemCount'], 0, 9,  50, 13, 250, 18],
         ],
+      },
+    });
+
+    // The group's name on its hull once its point has gone. Added before the crag labels, so
+    // a crag's name wins any overlap.
+    map.addLayer({
+      'id': 'areas-group-hull-names',
+      'type': 'symbol',
+      'source': 'areas',
+      'minzoom': GROUP_SPLIT_ZOOM,
+      'maxzoom': GROUP_HULL_MAX_ZOOM,
+      'filter': GROUP_HULL_FILTER,
+      // Inside the hull, shifting aside when a crag's name is in the way
+      'layout': {
+        'text-field': ['get', 'name'],
+        'text-font': ['Noto Sans Regular'], // offline downloads save Regular and Bold only
+        'text-size': 12,
+        'text-variable-anchor': ['center', 'top', 'bottom', 'left', 'right'],
+        'text-radial-offset': 1.2,
+      },
+      'paint': {
+        'text-color': '#6F767A',
+        'text-halo-color': '#fff',
+        'text-halo-width': 1.5,
       },
     });
 
