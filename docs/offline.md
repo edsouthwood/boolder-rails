@@ -37,6 +37,10 @@ pages the phone merely visited. So:
 - `/area-labels.geojson` also has one point per crag group (`kind: "group"`, id
   `group-<id>`); grouped crags carry `groupId`. Offline search lists a group only if its page
   was visited.
+- It also holds the crag and group hulls (`CragHulls`): polygons with `kind: "hull"` /
+  `"groupHull"`, ids `hull-<id>` / `grouphull-<id>`, and no `path`. Offline search takes Point
+  features only. A hull and its point carry `shapeZoom`; a phone with an older cached copy has
+  no `shapeZoom`, so it simply keeps showing circles until the file refreshes (network-first).
 - A crag group's page (`/dartmoor/bovey-woods`) is in no area download: it's only there
   offline if the phone visited it. Its crags are saved one by one, as before.
 - **Never rename a cache to "clear" it.** On `activate` the SW deletes every cache not in

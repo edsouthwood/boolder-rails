@@ -65,6 +65,17 @@
                           class: "w-40 rounded border-gray-300 px-1.5 py-0.5 text-xs" %>
                     <%= f.submit "Rename", class: "text-granite hover:underline bg-transparent cursor-pointer" %>
                   <% end %>
+                  <% if boulder.ignore_for_area_hull %>
+                    <span class="text-amber-700">Left out of the crag outline</span>
+                    <%= button_to "Put back in", hull_admin_boulder_path(boulder), method: :patch,
+                          params: { ignore: "0", return_to: return_to }, form_class: "inline",
+                          class: "text-granite hover:underline" %>
+                  <% else %>
+                    <%= button_to "Leave out of crag outline", hull_admin_boulder_path(boulder), method: :patch,
+                          params: { ignore: "1", return_to: return_to }, form_class: "inline",
+                          title: "For a boulder well away from the rest: the crag's outline on the public map, and where the map flies to, then leave it out",
+                          class: "text-gray-400 hover:text-granite hover:underline" %>
+                  <% end %>
                   <%= button_to "Hide boulder", visibility_admin_boulder_path(boulder), method: :patch,
                         params: { hidden: "1", return_to: admin_area_boulders_path(area_slug: @area.slug, show: params[:show], anchor: "hidden-boulders") },
                         form_class: "inline", title: "Leave the outline and all its problems off the public site and this list until you bring it back",

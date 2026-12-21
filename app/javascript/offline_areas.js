@@ -573,7 +573,8 @@ export async function searchOffline(query) {
     cachedFeatures("/area-labels.geojson")
   ])
 
-  const areaResults = rank(areas.filter(f => f.properties.path), terms).slice(0, 10)
+  // Points only: the crag and group hulls in the same file share their names (and carry no path)
+  const areaResults = rank(areas.filter(f => f.geometry?.type === "Point" && f.properties.path), terms).slice(0, 10)
     .map(f => ({
       type: "Area",
       id: f.id,

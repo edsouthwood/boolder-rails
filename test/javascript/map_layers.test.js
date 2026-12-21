@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test"
-import { approachPopupHtml, areaVisibilityFilter, GROUP_SPLIT_ZOOM, gradeColorExpression, gradeStrokeExpression, gradeTextColorExpression, parkingPopupHtml, PARKING_FILTER, PROBLEM_POINT_FILTER } from "map_layers"
+import { addMapLayers, approachPopupHtml, areaVisibilityFilter, CRAG_HULL_FILTER, GROUP_HULL_FILTER, GROUP_SPLIT_ZOOM, POINT_ONLY, shapeShownExpression, gradeColorExpression, gradeStrokeExpression, gradeTextColorExpression, parkingPopupHtml, PARKING_FILTER, PROBLEM_POINT_FILTER } from "map_layers"
 
 const palette = { colors: [["#FFFFFF", ["3", "4"]], ["#00AA00", ["5"]]], unknown: "#999", outline: "#555" }
 
@@ -30,6 +30,20 @@ function evaluate(expr, props, zoom) {
     case "all": return args.every(a => evaluate(a, props, zoom))
     case "!": return !evaluate(args[0], props, zoom)
     case "has": return args[0] in props
+    case "case": return evaluate(args[0], props, zoom) ? value(args[1], props, zoom) : value(args[2], props, zoom)
+    case "<=": return value(args[0], props, zoom) <= value(args[1], props, zoom)
+    case "geometry-type": return props.$type
+    case "match": {
+      const input = value(args[0], props, zoom)
+      for (let i = 1; i < args.length - 1; i += 2) if ([].concat(args[i]).includes(input)) return value(args[i + 1], props, zoom)
+      return value(args[args.length - 1], props, zoom)
+    }
+    case "step": {
+      const input = value(args[0], props, zoom)
+      let out = args[1]
+      for (let i = 2; i < args.length; i += 2) if (input >= args[i]) out = args[i + 1]
+      return value(out, props, zoom)
+    }
     case "get": return props[args[0]] ?? null
     case "zoom": return zoom
     case "==": return value(args[0], props, zoom) === value(args[1], props, zoom)
@@ -95,5 +109,49 @@ describe("approach popup", () => {
 
   test("escapes the crag name", () => {
     expect(approachPopupHtml({ areaName: "<b>x</b>", minutes: 5 })).not.toContain("<b>")
+  })
+})
+
+describe("crag hulls", () => {
+  const opacity = shapeShownExpression(0.18, 0)
+
+  test("a hull shows from its shapeZoom on, and not before", () => {
+    const hull = { kind: "hull", shapeZoom: 14 }
+    expect(evaluate(opacity, hull, 13.9)).toBe(0)
+    expect(evaluate(opacity, hull, 14)).toBe(0.18)
+    expect(evaluate(opacity, hull, 15.5)).toBe(0.18)
+  })
+
+  test("a crag's circle fades out as its hull comes in", () => {
+    const circle = shapeShownExpression(0, 0.25)
+    const crag = { name: "Bonehill", shapeZoom: 13 }
+    expect(evaluate(circle, crag, 12.5)).toBe(0.25)
+    expect(evaluate(circle, crag, 13)).toBe(0)
+  })
+
+  test("without shapeZoom (no hull, or an older cached file) the circle always shows", () => {
+    const circle = shapeShownExpression(0, 0.25)
+    for (const zoom of [8, 12, 15]) expect(evaluate(circle, { name: "Wraycleave" }, zoom)).toBe(0.25)
+  })
+
+  test("hull filters pick their own kind of polygon; circles and labels take points only", () => {
+    const point = { $type: "Point", kind: "group" }
+    const hull = { $type: "Polygon", kind: "hull" }
+    const groupHull = { $type: "MultiPolygon", kind: "groupHull" }
+    expect(evaluate(CRAG_HULL_FILTER, hull, 13)).toBe(true)
+    expect(evaluate(CRAG_HULL_FILTER, groupHull, 13)).toBe(false)
+    expect(evaluate(GROUP_HULL_FILTER, groupHull, 10)).toBe(true)
+    expect(evaluate(GROUP_HULL_FILTER, point, 10)).toBe(false)
+    expect(evaluate(POINT_ONLY, point, 10)).toBe(true)
+    expect(evaluate(POINT_ONLY, hull, 10)).toBe(false)
+  })
+
+  test("the area circle and label layers are filtered to points", () => {
+    const layers = []
+    const map = { addSource() {}, addLayer: l => layers.push(l) }
+    addMapLayers(map, { areaLabelsSource: "/area-labels.geojson" })
+    for (const id of ["areas-circles", "areas"]) expect(layers.find(l => l.id === id).filter).toContainEqual(POINT_ONLY)
+    expect(layers.find(l => l.id === "areas-group-hulls").maxzoom).toBe(GROUP_SPLIT_ZOOM)
+    expect(layers.find(l => l.id === "areas-hulls").minzoom).toBe(GROUP_SPLIT_ZOOM)
   })
 })

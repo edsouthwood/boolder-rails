@@ -46,6 +46,23 @@ export function areaVisibilityFilter(splitZoom = GROUP_SPLIT_ZOOM) {
   ]
 }
 
+// Area-label features are points (labels, circles, search) plus hull polygons
+// (AreaLabelsController, CragHulls): kind "hull" per crag, "groupHull" per crag group
+export const POINT_ONLY = ['==', ['geometry-type'], 'Point']
+const POLYGONS = ['match', ['geometry-type'], ['Polygon', 'MultiPolygon'], true, false]
+export const CRAG_HULL_FILTER = ['all', POLYGONS, ['==', ['get', 'kind'], 'hull']]
+export const GROUP_HULL_FILTER = ['all', POLYGONS, ['==', ['get', 'kind'], 'groupHull']]
+
+// `shown` from a feature's shapeZoom (the zoom its hull is big enough to see), `hidden` before
+// it. Feature data can't sit inside ['zoom'] in MapLibre, so this steps through whole zooms.
+// No shapeZoom (no hull, or a phone's older cached file) means `hidden` at every zoom.
+export function shapeShownExpression(shown, hidden, fromZoom = 8, toZoom = 15) {
+  const at = z => ['case', ['all', ['has', 'shapeZoom'], ['<=', ['get', 'shapeZoom'], z]], shown, hidden]
+  const steps = ['step', ['zoom'], at(fromZoom)]
+  for (let z = fromZoom + 1; z <= toZoom; z++) steps.push(z, at(z))
+  return steps
+}
+
 // Problem dots: points in map-data that aren't parking (parking features carry `kind`)
 export const PROBLEM_POINT_FILTER = ['all', ['==', ['geometry-type'], 'Point'], ['!', ['has', 'kind']]]
 export const PARKING_FILTER = ['all', ['==', ['geometry-type'], 'Point'], ['has', 'kind']]
@@ -292,19 +309,64 @@ export function addMapLayers(map, options) {
       data: options.areaLabelsSource,
     });
 
+    // Hulls take over from the circles once they're big enough (shapeZoom). A group's hull
+    // covers the ground between its crags, so it's faint and dashed, and gives way to the
+    // tight crag hulls where the group splits.
+    map.addLayer({
+      'id': 'areas-group-hulls',
+      'type': 'fill',
+      'source': 'areas',
+      'minzoom': 8,
+      'maxzoom': GROUP_SPLIT_ZOOM,
+      'filter': GROUP_HULL_FILTER,
+      'paint': { 'fill-color': '#6F767A', 'fill-opacity': shapeShownExpression(0.12, 0) },
+    });
+    map.addLayer({
+      'id': 'areas-group-hulls-outline',
+      'type': 'line',
+      'source': 'areas',
+      'minzoom': 8,
+      'maxzoom': GROUP_SPLIT_ZOOM,
+      'filter': GROUP_HULL_FILTER,
+      'paint': {
+        'line-color': '#6F767A',
+        'line-width': 1,
+        'line-dasharray': [3, 2],
+        'line-opacity': shapeShownExpression(0.7, 0),
+      },
+    });
+    map.addLayer({
+      'id': 'areas-hulls',
+      'type': 'fill',
+      'source': 'areas',
+      'minzoom': GROUP_SPLIT_ZOOM,
+      'maxzoom': 16,
+      'filter': CRAG_HULL_FILTER,
+      'paint': { 'fill-color': '#6F767A', 'fill-opacity': shapeShownExpression(0.18, 0) },
+    });
+    map.addLayer({
+      'id': 'areas-hulls-outline',
+      'type': 'line',
+      'source': 'areas',
+      'minzoom': GROUP_SPLIT_ZOOM,
+      'maxzoom': 16,
+      'filter': CRAG_HULL_FILTER,
+      'paint': { 'line-color': '#6F767A', 'line-width': 1.5, 'line-opacity': shapeShownExpression(0.6, 0) },
+    });
+
     map.addLayer({
       'id': 'areas-circles',
       'type': 'circle',
       'source': 'areas',
       'minzoom': 8,
       'maxzoom': 16,
-      'filter': areaVisibilityFilter(),
+      'filter': ['all', POINT_ONLY, areaVisibilityFilter()],
       'paint': {
         'circle-color': '#6F767A',
-        'circle-opacity': 0.25,
+        'circle-opacity': shapeShownExpression(0, 0.25),
         'circle-stroke-color': '#6F767A',
         'circle-stroke-width': 1,
-        'circle-stroke-opacity': 0.5,
+        'circle-stroke-opacity': shapeShownExpression(0, 0.5),
         'circle-radius': [
           'interpolate', ['linear'], ['zoom'],
           8,  ['interpolate', ['linear'], ['get', 'problemCount'], 0, 4,  50, 10, 250, 18],
@@ -321,6 +383,7 @@ export function addMapLayers(map, options) {
       'maxzoom': 16,
       'filter': [
         'all',
+        POINT_ONLY,
         areaVisibilityFilter(),
         ['any', ['>=', ['zoom'], 10], ['==', ['get', 'priority'], 1]],
       ],

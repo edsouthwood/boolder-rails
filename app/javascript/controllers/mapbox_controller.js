@@ -289,10 +289,10 @@ export default class extends Controller {
     const flyToArea = (e) => {
       const props = e.features[0].properties
       // A crag group flies out far enough to show all its crags (GROUP_SPLIT_ZOOM)
-      const minZoom = props.kind === 'group' ? GROUP_SPLIT_ZOOM : undefined
+      const minZoom = ['group', 'groupHull'].includes(props.kind) ? GROUP_SPLIT_ZOOM : undefined
       this.flyToBounds([[props.southWestLon, props.southWestLat], [props.northEastLon, props.northEastLat]], minZoom)
     }
-    for (const [layer, when] of [['areas', areasClickable], ['areas-circles', areasClickable], ['areas-hulls', areasClickable], ['clusters', clustersClickable]]) {
+    for (const [layer, when] of [['areas', areasClickable], ['areas-circles', areasClickable], ['areas-hulls', areasClickable], ['areas-group-hulls', areasClickable], ['clusters', clustersClickable]]) {
       this.pointerOn(layer, when)
       this.map.on('click', layer, (e) => { if (when()) flyToArea(e) })
     }
