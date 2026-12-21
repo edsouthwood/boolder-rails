@@ -31,7 +31,8 @@ module Admin::AreaToolbarHelper
       [ :boulders, "Boulders", admin_area_boulders_path(area_slug: area.slug), "need photos or lines" ],
       [ :photos,   "Photos",   admin_area_topos_path(area_slug: area.slug), "to draw" ],
       [ :map,      "Map",      admin_area_map_editor_path(area_slug: area.slug), "to place" ],
-      [ :outlines, "Outlines", admin_area_boulder_editor_path(area_slug: area.slug), nil ]
+      [ :outlines, "Outlines", admin_area_boulder_editor_path(area_slug: area.slug), nil ],
+      [ :parking,  "Parking",  admin_area_parking_path(area_slug: area.slug), nil ]
     ]
   end
 end

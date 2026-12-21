@@ -58,4 +58,37 @@ class MapDataControllerTest < ActionDispatch::IntegrationTest
     assert_includes boulder_ids, @boulder_a.id
     assert_includes boulder_ids, @boulder_b.id
   end
+
+  test "parking for published crags comes as its own kind of point, off the problem keys" do
+    parking = Poi.create!(name: "Haytor lower car park", short_name: "Haytor", poi_type: "parking", location: FACTORY.point(-3.748, 50.579))
+    PoiRoute.create!(area: @area_a, poi: parking, distance: 400, transport: "walking")
+    hidden = Area.create!(name: "Hidden", slug: "map-data-hidden", published: false)
+    PoiRoute.create!(area: hidden, poi: Poi.create!(name: "Secret", location: FACTORY.point(-3.7, 50.6)), distance: 300, transport: "walking")
+
+    get map_data_url(format: :geojson)
+    spots = JSON.parse(response.body)["features"].select { |f| f.dig("properties", "kind") }
+
+    assert_equal 1, spots.size, "unpublished crags' parking stays off the map"
+    props = spots.first["properties"]
+    assert_equal "parking", props["kind"]
+    assert_equal "Haytor", props["parkingName"]
+    assert_equal "A (5 min walk)", props["serves"]
+    assert_match %r{\Ahttps://www.google.com/maps/dir/}, props["directionsUrl"]
+    assert_equal "Point", spots.first.dig("geometry", "type")
+    %w[name id path grade].each { |key| assert_nil props[key], "no `#{key}`: problem readers use it" }
+  end
+
+  test "a spot serving two crags is one point naming both" do
+    parking = Poi.create!(name: "Lay-by", poi_type: "parking", location: FACTORY.point(-3.9, 50.55))
+    PoiRoute.create!(area: @area_a, poi: parking, distance: 1200, transport: "walking")
+    PoiRoute.create!(area: @area_b, poi: parking, distance: 150, transport: "walking")
+
+    get map_data_url(format: :geojson)
+    spots = JSON.parse(response.body)["features"].select { |f| f.dig("properties", "kind") }
+    assert_equal [ "B (2 min walk), A (15 min walk)" ], spots.map { |f| f.dig("properties", "serves") }
+
+    get map_data_url(format: :geojson, area_id: @area_a.id)
+    spots = JSON.parse(response.body)["features"].select { |f| f.dig("properties", "kind") }
+    assert_equal [ "A (15 min walk)" ], spots.map { |f| f.dig("properties", "serves") }
+  end
 end

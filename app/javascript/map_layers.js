@@ -46,6 +46,29 @@ export function areaVisibilityFilter(splitZoom = GROUP_SPLIT_ZOOM) {
   ]
 }
 
+// Problem dots: points in map-data that aren't parking (parking features carry `kind`)
+export const PROBLEM_POINT_FILTER = ['all', ['==', ['geometry-type'], 'Point'], ['!', ['has', 'kind']]]
+export const PARKING_FILTER = ['all', ['==', ['geometry-type'], 'Point'], ['has', 'kind']]
+// Parking shows from here (the same zoom crag groups split into their crags)
+export const PARKING_MIN_ZOOM = 12
+
+function escapeHtml(text) {
+  return String(text ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c])
+}
+
+// Popup for a parking point (MapDataController#parking_features). Names come from admins,
+// so everything is escaped; the directions link only ever points at Google Maps.
+export function parkingPopupHtml(props) {
+  const label = props.kind === "train_station" ? "Train station" : "Parking"
+  const lines = [`<div class="font-semibold">${label}${props.parkingName ? `: ${escapeHtml(props.parkingName)}` : ""}</div>`]
+  if (props.serves) lines.push(`<div>For ${escapeHtml(props.serves)}</div>`)
+  if (props.gridRef) lines.push(`<div class="text-gray-500">Grid ref ${escapeHtml(props.gridRef)}</div>`)
+  if (/^https:\/\/www\.google\.com\/maps\//.test(props.directionsUrl || "")) {
+    lines.push(`<a href="${escapeHtml(props.directionsUrl)}" target="_blank" rel="noopener">Directions</a>`)
+  }
+  return lines.join("")
+}
+
 // options: { mapDataSource, areaLabelsSource, contributeSource, contribute, gradeColors }
 export function addMapLayers(map, options) {
   const palette = options.gradeColors
@@ -155,13 +178,7 @@ export function addMapLayers(map, options) {
         1
       ]
     },
-    filter: [
-      "match",
-        ["geometry-type"],
-        ["Point"],
-        true,
-        false
-    ],
+    filter: PROBLEM_POINT_FILTER,
   });
 
   map.addLayer({
@@ -192,15 +209,41 @@ export function addMapLayers(map, options) {
     'paint': {
       'text-color': gradeTextColorExpression(palette),
     },
-    filter: [
-      "match",
-        ["geometry-type"],
-        ["Point"],
-        true,
-        false
-    ],
+    filter: PROBLEM_POINT_FILTER,
   });
   } // end problems block
+
+  // PARKING (from map-data, so offline saves carry it too)
+  if (options.mapDataSource) {
+    map.addLayer({
+      'id': 'pois',
+      'type': 'circle',
+      'source': 'problems',
+      'minzoom': PARKING_MIN_ZOOM,
+      'paint': {
+        'circle-radius': ['interpolate', ['linear'], ['zoom'], 12, 7, 18, 11],
+        'circle-color': '#33393D', // granite: the base map's own car parks are blue squares
+        'circle-stroke-color': '#fff',
+        'circle-stroke-width': 1.5,
+      },
+      filter: PARKING_FILTER,
+    });
+
+    map.addLayer({
+      'id': 'pois-texts',
+      'type': 'symbol',
+      'source': 'problems',
+      'minzoom': PARKING_MIN_ZOOM,
+      'layout': {
+        'text-allow-overlap': true,
+        'text-font': ['Noto Sans Bold'],
+        'text-field': ['match', ['get', 'kind'], 'parking', 'P', 'R'],
+        'text-size': ['interpolate', ['linear'], ['zoom'], 12, 9, 18, 14],
+      },
+      'paint': { 'text-color': '#fff' },
+      filter: PARKING_FILTER,
+    });
+  }
 
   // AREA LABELS
   if (!!options.areaLabelsSource) {

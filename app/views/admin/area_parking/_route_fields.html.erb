@@ -1,0 +1,11 @@
+<%# locals: (route:) -%>
+<div class="grid grid-cols-6 gap-4">
+  <label class="col-span-3 block">
+    <span class="block text-sm font-medium text-gray-700">Distance to the crag (metres)</span>
+    <%= number_field_tag "poi_route[distance]", route.distance, min: 1, step: 1, required: true %>
+  </label>
+  <label class="col-span-3 block">
+    <span class="block text-sm font-medium text-gray-700">On foot or by bike</span>
+    <%= select_tag "poi_route[transport]", options_for_select([ [ "On foot", "walking" ], [ "By bike", "bike" ] ], route.transport) %>
+  </label>
+</div>

@@ -39,12 +39,14 @@ class Admin::AreaToolbarTest < ActionDispatch::IntegrationTest
       new_admin_area_photo_path(area_slug: "mine") => "Photos",
       admin_area_map_editor_path(area_slug: "mine") => "Map",
       admin_area_boulder_editor_path(area_slug: "mine") => "Outlines",
+      admin_area_parking_path(area_slug: "mine") => "Parking",
+      admin_area_new_parking_path(area_slug: "mine") => "Parking",
       admin_area_problem_list_path(area_slug: "mine") => nil,
       edit_admin_area_path(@area) => nil
     }.each do |path, current|
       get path
       assert_response :success, path
-      assert_select "#area-toolbar nav a", count: 5
+      assert_select "#area-toolbar nav a", count: 6
       if current
         assert_select "#area-toolbar a[aria-current=page]", text: /\A\s*#{current}/
       else

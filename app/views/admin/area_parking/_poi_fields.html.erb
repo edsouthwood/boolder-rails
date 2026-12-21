@@ -1,0 +1,29 @@
+<%# Name and location of a parking spot -%>
+<%# locals: (poi:, disabled: false) -%>
+<div class="grid grid-cols-6 gap-4">
+  <label class="col-span-6 sm:col-span-4 block">
+    <span class="block text-sm font-medium text-gray-700">Name</span>
+    <%= text_field_tag "poi[name]", poi.name, disabled: disabled, autocomplete: "off", placeholder: "e.g. Bovey Woods lay-by" %>
+  </label>
+  <label class="col-span-6 sm:col-span-2 block">
+    <span class="block text-sm font-medium text-gray-700">Short name <span class="font-normal text-gray-400">(optional)</span></span>
+    <%= text_field_tag "poi[short_name]", poi.short_name, disabled: disabled, autocomplete: "off" %>
+  </label>
+  <div data-controller="coordinates" class="contents">
+    <label class="col-span-3 sm:col-span-2 block">
+      <span class="block text-sm font-medium text-gray-700">Latitude</span>
+      <%= text_field_tag "poi[location_lat]", poi.location&.lat || poi.location_lat, disabled: disabled, autocomplete: "off",
+            data: { action: "paste->coordinates#paste", coordinates_target: "latitude" } %>
+    </label>
+    <label class="col-span-3 sm:col-span-2 block">
+      <span class="block text-sm font-medium text-gray-700">Longitude</span>
+      <%= text_field_tag "poi[location_lon]", poi.location&.lon || poi.location_lon, disabled: disabled, autocomplete: "off",
+            data: { action: "paste->coordinates#paste", coordinates_target: "longitude" } %>
+    </label>
+    <p class="col-span-6 sm:col-span-2 text-xs text-gray-500 self-end mb-2">Paste "50.59, -3.71" from a map into either box.</p>
+  </div>
+  <label class="col-span-6 block">
+    <span class="block text-sm font-medium text-gray-700">Link <span class="font-normal text-gray-400">(optional, e.g. a Google Maps link to the car park)</span></span>
+    <%= text_field_tag "poi[google_url]", poi.google_url, disabled: disabled, autocomplete: "off" %>
+  </label>
+</div>

@@ -46,12 +46,33 @@ class MapDataController < ApplicationController
       factory.feature(boulder.polygon, boulder.id, { boulderId: boulder.id, boulderName: boulder.name }.compact)
     end
 
-    feature_collection = factory.feature_collection(problem_features + boulder_features)
+    feature_collection = factory.feature_collection(problem_features + boulder_features + parking_features(factory))
 
     respond_to do |format|
       format.geojson do
         render json: RGeo::GeoJSON.encode(feature_collection).to_json
       end
+    end
+  end
+
+  private
+
+  # One point per parking spot serving a published crag. `kind` keeps them off the problem
+  # layers (map_layers.js), and they carry no `name`, `id` or `path`, which offline search
+  # and the report form read off problem features.
+  def parking_features(factory)
+    routes = PoiRoute.joins(:area, :poi).includes(:area, :poi).where(areas: { published: true }).where.not(pois: { location: nil })
+    routes = routes.where(area_id: params[:area_id]) if params[:area_id].present?
+
+    routes.group_by(&:poi).map do |poi, poi_routes|
+      serves = poi_routes.sort_by(&:distance).map { |route| "#{route.area.name} (#{route.distance_in_minutes} min #{route.bike? ? "by bike" : "walk"})" }
+      factory.feature(poi.location, "poi-#{poi.id}", {
+        kind: poi.poi_type,
+        parkingName: poi.short_name.presence || poi.name,
+        gridRef: poi.grid_reference&.to_s,
+        directionsUrl: poi.directions_url,
+        serves: serves.join(", ")
+      }.compact)
     end
   end
 end

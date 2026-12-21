@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test"
-import { areaVisibilityFilter, GROUP_SPLIT_ZOOM, gradeColorExpression, gradeStrokeExpression, gradeTextColorExpression } from "map_layers"
+import { areaVisibilityFilter, GROUP_SPLIT_ZOOM, gradeColorExpression, gradeStrokeExpression, gradeTextColorExpression, parkingPopupHtml, PARKING_FILTER, PROBLEM_POINT_FILTER } from "map_layers"
 
 const palette = { colors: [["#FFFFFF", ["3", "4"]], ["#00AA00", ["5"]]], unknown: "#999", outline: "#555" }
 
@@ -60,5 +60,27 @@ describe("crag group points", () => {
       expect(evaluate(filter, groupedCrag, zoom)).toBe(true)
       expect(evaluate(filter, crag, zoom)).toBe(true)
     }
+  })
+})
+
+describe("parking", () => {
+  test("problem dots leave out parking points, and the parking layer takes only them", () => {
+    expect(PROBLEM_POINT_FILTER).toContainEqual(["!", ["has", "kind"]])
+    expect(PARKING_FILTER).toContainEqual(["has", "kind"])
+  })
+
+  test("popup names the spot, the crags it serves and links to directions", () => {
+    const html = parkingPopupHtml({ kind: "parking", parkingName: "Haytor", serves: "Low Man (5 min walk)", gridRef: "SX 758 770",
+      directionsUrl: "https://www.google.com/maps/dir/?api=1&destination=50.5,-3.7" })
+    expect(html).toContain("Parking: Haytor")
+    expect(html).toContain("For Low Man (5 min walk)")
+    expect(html).toContain("Grid ref SX 758 770")
+    expect(html).toContain('href="https://www.google.com/maps/dir/?api=1&amp;destination=50.5,-3.7"')
+  })
+
+  test("admin-entered names are escaped and only Google Maps links are followed", () => {
+    const html = parkingPopupHtml({ kind: "parking", parkingName: "<img src=x onerror=alert(1)>", directionsUrl: "javascript:alert(1)" })
+    expect(html).not.toContain("<img")
+    expect(html).not.toContain("javascript:")
   })
 })

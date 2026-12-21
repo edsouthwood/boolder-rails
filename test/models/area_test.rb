@@ -62,7 +62,18 @@ class AreaTest < ActiveSupport::TestCase
     area.cover.attach(io: StringIO.new("cover"), filename: "cover.jpg", content_type: "image/jpeg")
     versions << area.reload.offline_version
 
+    parking = Poi.create!(name: "Lay-by", location: point)
+    route = PoiRoute.create!(area: area, poi: parking, distance: 300, transport: "walking")
+    versions << area.reload.offline_version
+
+    travel 1.second
+    parking.update!(name: "Car park")
+    versions << area.reload.offline_version
+
     assert_equal versions.uniq, versions, "every change produces a new version"
+
+    route.destroy!
+    assert_not_equal versions.last, area.reload.offline_version, "taking parking off changes it too"
   end
 
   test "offline_versions batches several areas and matches offline_version" do
