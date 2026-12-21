@@ -6,6 +6,18 @@ class PoiRoute < ApplicationRecord
 
   TRANSPORT_VALUES = %w[walking bike]
 
+  # A suggested approach: a line from the parking to the crag (admins draw it or upload GPX).
+  # Not a right of way; the public map says so (map_layers.js approachPopupHtml).
+  MAX_PATH_POINTS = 1000
+  # Every point of a path must be this close to the crag's outlines (a typo'd point, or a
+  # GPX file for the wrong walk, would otherwise draw a line across the county)
+  PATH_REACH_METRES = 5000
+  # A path starting further than this from its parking gets a warning in admin
+  FAR_START_METRES = 300
+
+  before_validation :distance_from_path
+  validate :path_is_sensible
+
   validates :transport, inclusion: { in: TRANSPORT_VALUES }
   validates :distance, numericality: { only_integer: true, greater_than: 0, less_than: 50_000 }
   validates :poi_id, uniqueness: { scope: :area_id, message: "is already listed for this crag" }
@@ -26,11 +38,64 @@ class PoiRoute < ApplicationRecord
     end
   end
 
+  # Path from JSON [[lon, lat], ...] as the approach editor sends it. Blank clears the path;
+  # anything unreadable is kept as an error rather than silently dropped.
+  def path_json=(json)
+    @path_json_error = nil
+    return self.path = nil if json.blank?
+
+    coords = JSON.parse(json)
+    raise ArgumentError unless coords.is_a?(Array) && coords.all? { |c| c.is_a?(Array) && c.size >= 2 && c.first(2).all?(Numeric) }
+
+    @path_json_error = "has a point off the map" unless coords.all? { |lon, lat| lon.between?(-180, 180) && lat.between?(-90, 90) }
+    @path_json_error ||= "has too many points (at most #{MAX_PATH_POINTS})" if coords.size > MAX_PATH_POINTS
+    @path_json_error ||= "needs at least 2 points" if coords.size < 2
+    self.path = FACTORY.line_string(coords.map { |lon, lat| FACTORY.point(lon, lat) }) unless @path_json_error
+  rescue JSON::ParserError, ArgumentError, RGeo::Error::RGeoError
+    @path_json_error = "couldn't be read"
+  end
+
+  def path_json
+    path && path.points.map { |pt| [ pt.lon.round(6), pt.lat.round(6) ] }.to_json
+  end
+
+  def starts_far_from_parking?
+    return false unless path && poi&.location
+
+    path.start_point.distance(poi.location) > FAR_START_METRES
+  end
+
   def description
     "#{poi.name} (#{distance_in_minutes} min)"
   end
 
   private
+
+  def distance_from_path
+    self.distance = path.length.round if path
+  end
+
+  def path_is_sensible
+    return errors.add(:path, @path_json_error) if @path_json_error
+    return unless path
+
+    errors.add(:path, "needs at least 2 points") if path.num_points < 2
+    errors.add(:path, "has too many points (at most #{MAX_PATH_POINTS})") if path.num_points > MAX_PATH_POINTS
+    return unless area && will_save_change_to_path? && path.num_points >= 2
+    # No outlines yet: nothing to measure against, so allow it
+    return unless area.boulders.where.not(polygon: nil).exists?
+
+    sql = PoiRoute.sanitize_sql([ <<~SQL, area: area.id, path: path.as_text, reach: PATH_REACH_METRES ])
+      SELECT bool_and(EXISTS (
+        SELECT 1 FROM boulders b
+        WHERE b.area_id = :area AND b.polygon IS NOT NULL
+          AND ST_DWithin(b.polygon, (dp).geom::geography, :reach)))
+      FROM ST_DumpPoints(ST_GeomFromText(:path, 4326)) dp
+    SQL
+    near = ActiveModel::Type::Boolean.new.cast(PoiRoute.connection.select_value(sql))
+    errors.add(:path, "goes more than #{PATH_REACH_METRES / 1000} km from the crag") unless near
+  end
+
   def friendly_round(n)
     if n <= 2
       2

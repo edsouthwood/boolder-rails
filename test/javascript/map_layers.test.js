@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test"
-import { areaVisibilityFilter, GROUP_SPLIT_ZOOM, gradeColorExpression, gradeStrokeExpression, gradeTextColorExpression, parkingPopupHtml, PARKING_FILTER, PROBLEM_POINT_FILTER } from "map_layers"
+import { approachPopupHtml, areaVisibilityFilter, GROUP_SPLIT_ZOOM, gradeColorExpression, gradeStrokeExpression, gradeTextColorExpression, parkingPopupHtml, PARKING_FILTER, PROBLEM_POINT_FILTER } from "map_layers"
 
 const palette = { colors: [["#FFFFFF", ["3", "4"]], ["#00AA00", ["5"]]], unknown: "#999", outline: "#555" }
 
@@ -82,5 +82,18 @@ describe("parking", () => {
     const html = parkingPopupHtml({ kind: "parking", parkingName: "<img src=x onerror=alert(1)>", directionsUrl: "javascript:alert(1)" })
     expect(html).not.toContain("<img")
     expect(html).not.toContain("javascript:")
+  })
+})
+
+describe("approach popup", () => {
+  test("says it's a suggestion, not a right of way, with the walking time", () => {
+    const html = approachPopupHtml({ kind: "approach", areaName: "Bearacleave", minutes: 10, transport: "walking" })
+    expect(html).toContain("Suggested approach to Bearacleave")
+    expect(html).toContain("About 10 min walk")
+    expect(html).toContain("Not a right of way")
+  })
+
+  test("escapes the crag name", () => {
+    expect(approachPopupHtml({ areaName: "<b>x</b>", minutes: 5 })).not.toContain("<b>")
   })
 })

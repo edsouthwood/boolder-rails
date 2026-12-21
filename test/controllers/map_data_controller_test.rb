@@ -91,4 +91,18 @@ class MapDataControllerTest < ActionDispatch::IntegrationTest
     spots = JSON.parse(response.body)["features"].select { |f| f.dig("properties", "kind") }
     assert_equal [ "A (15 min walk)" ], spots.map { |f| f.dig("properties", "serves") }
   end
+
+  test "a suggested approach comes as a line with its walking time" do
+    parking = Poi.create!(name: "Lay-by", poi_type: "parking", location: FACTORY.point(-4.003, 50.5))
+    PoiRoute.create!(area: @area_a, poi: parking, transport: "walking",
+      path_json: [ [ -4.003, 50.5 ], [ -4.0, 50.5 ] ].to_json)
+    PoiRoute.create!(area: @area_b, poi: parking, transport: "walking", distance: 100)
+
+    get map_data_url(format: :geojson)
+    lines = JSON.parse(response.body)["features"].select { |f| f.dig("properties", "kind") == "approach" }
+
+    assert_equal 1, lines.size, "only routes with a path"
+    assert_equal "LineString", lines.first.dig("geometry", "type")
+    assert_equal({ "kind" => "approach", "areaName" => "A", "minutes" => 5, "transport" => "walking" }, lines.first["properties"])
+  end
 end

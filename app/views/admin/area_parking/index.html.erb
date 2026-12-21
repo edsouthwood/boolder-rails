@@ -9,8 +9,9 @@
 </div>
 
 <p class="text-sm text-gray-600 max-w-3xl mb-4">
-  Where to park for this crag and how long the walk is. Each spot shows as a <strong>P</strong> on the public map
-  (from zoom 12) and in the Access list on the crag page, and is saved with offline downloads.
+  Where to park for this crag, how long the walk is, and optionally the way to walk in. Each spot shows as a
+  <strong>P</strong> on the public map (from zoom 12), an approach path as a dashed line, and both are in the Access list
+  on the crag page and saved with offline downloads.
 </p>
 
 <% if @routes.empty? %>
@@ -26,7 +27,11 @@
             <%= route.distance %> m, <%= route.distance_in_minutes %> min <%= route.bike? ? "by bike" : "walk" %>
             <% others = route.poi.areas.distinct.where.not(id: @area.id).pluck(:name) %>
             <% if others.any? %> · also for <%= others.to_sentence %><% end %>
+            · <%= route.path ? "approach path drawn" : "no approach path" %>
           </div>
+          <% if route.starts_far_from_parking? %>
+            <div class="text-sm text-amber-800">The path starts more than <%= PoiRoute::FAR_START_METRES %> m from the parking: check it isn't drawn backwards.</div>
+          <% end %>
         </div>
         <%= link_to "Edit", admin_area_edit_parking_path(area_slug: @area.slug, id: route.id), class: "text-granite font-semibold text-sm" %>
         <%= link_to "Remove", admin_area_parking_route_path(area_slug: @area.slug, id: route.id), class: "text-red-700 text-sm",

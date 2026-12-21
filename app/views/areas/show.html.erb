@@ -225,6 +225,12 @@
                   </li>
                 <% end %>
               </ul>
+              <div class="px-4 sm:px-0 text-sm">
+                <% if @area.poi_routes.any?(&:path) %>
+                  <p class="text-gray-500 mb-2"><%= t("views.areas.show.approach_caveat") %></p>
+                <% end %>
+                <%= link_to t("views.areas.show.parking_on_map"), map_path(@area), class: "text-granite font-semibold hover:underline" %>
+              </div>
             </div>
           <% end %>
         </div>

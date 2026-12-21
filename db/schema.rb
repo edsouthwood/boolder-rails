@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_21_120000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_21_130034) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pg_stat_statements"
@@ -298,6 +298,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_21_120000) do
     t.bigint "poi_id"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.geography "path", limit: {srid: 4326, type: "line_string", geographic: true}
     t.index ["area_id"], name: "index_poi_routes_on_area_id"
     t.index ["poi_id"], name: "index_poi_routes_on_poi_id"
   end

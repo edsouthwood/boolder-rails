@@ -1,4 +1,5 @@
-# The Parking tab of an area: where to park for this crag and how far it is to walk.
+# The Parking tab of an area: where to park for this crag, how far it is to walk, and an
+# optional suggested approach path (drawn, or uploaded as GPX: approach_editor_controller.js).
 # Area admins manage their own crags' parking. A parking spot (Poi) can serve several crags;
 # only someone who looks after all of them may rename or move it (Poi#editable_by?).
 class Admin::AreaParkingController < Admin::BaseController
@@ -68,7 +69,7 @@ class Admin::AreaParkingController < Admin::BaseController
   end
 
   def route_params
-    params.require(:poi_route).permit(:distance, :transport)
+    params.require(:poi_route).permit(:distance, :transport, :path_json)
   end
 
   def poi_params

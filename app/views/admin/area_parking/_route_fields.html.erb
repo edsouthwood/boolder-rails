@@ -1,11 +1,49 @@
-<%# locals: (route:) -%>
+<%# locals: (route:, area:) -%>
 <div class="grid grid-cols-6 gap-4">
   <label class="col-span-3 block">
     <span class="block text-sm font-medium text-gray-700">Distance to the crag (metres)</span>
-    <%= number_field_tag "poi_route[distance]", route.distance, min: 1, step: 1, required: true %>
+    <%= number_field_tag "poi_route[distance]", route.distance, min: 1, step: 1, required: true,
+          data: { approach_editor_target: "distance" } %>
+    <span class="hidden text-xs text-gray-500" data-approach-editor-target="distanceNote">Worked out from the path.</span>
   </label>
   <label class="col-span-3 block">
     <span class="block text-sm font-medium text-gray-700">On foot or by bike</span>
-    <%= select_tag "poi_route[transport]", options_for_select([ [ "On foot", "walking" ], [ "By bike", "bike" ] ], route.transport) %>
+    <%= select_tag "poi_route[transport]", options_for_select([ [ "On foot", "walking" ], [ "By bike", "bike" ] ], route.transport),
+          data: { approach_editor_target: "transport", action: "approach-editor#showSummary" } %>
   </label>
+</div>
+
+<div class="mt-6 space-y-2">
+  <h2 class="text-base font-semibold text-gray-900">Suggested approach <span class="font-normal text-gray-500">(optional)</span></h2>
+  <p class="text-sm text-gray-600">
+    The way you'd walk from the parking to the crag. It shows on the public map as a dashed line, with a note that it
+    isn't a right of way. Only draw paths you know are open to walkers (open access land, public footpaths, or with the
+    landowner's OK). Upload a GPX track from a phone walking app, then tidy it, or draw it from the parking end.
+  </p>
+  <%= hidden_field_tag "poi_route[path_json]", route.path_json, data: { approach_editor_target: "pathInput" } %>
+
+  <div class="flex flex-wrap items-center gap-2 text-sm">
+    <span class="inline-flex rounded-md border border-gray-300 overflow-hidden">
+      <button type="button" class="px-3 py-1" data-approach-editor-target="modeButton" data-approach-editor-mode-param="path"
+              data-action="approach-editor#setMode">Draw path</button>
+      <button type="button" class="px-3 py-1 border-l border-gray-300" data-approach-editor-target="modeButton" data-approach-editor-mode-param="parking"
+              data-action="approach-editor#setMode">Place parking</button>
+    </span>
+    <button type="button" class="px-2 py-1 rounded border border-gray-300" data-action="approach-editor#undo">Undo last point</button>
+    <button type="button" class="px-2 py-1 rounded border border-gray-300" data-action="approach-editor#reverse" title="The path should start at the parking">Reverse</button>
+    <button type="button" class="px-2 py-1 rounded border border-gray-300 text-red-700" data-action="approach-editor#clear">Clear path</button>
+    <label class="px-2 py-1 rounded border border-gray-300 cursor-pointer">
+      Upload GPX…
+      <input type="file" accept=".gpx,application/gpx+xml" class="sr-only" data-action="approach-editor#loadGpx">
+    </label>
+    <span class="text-gray-600" data-approach-editor-target="summary"></span>
+    <span class="text-red-700" data-approach-editor-target="gpxError"></span>
+  </div>
+  <% if route.starts_far_from_parking? %>
+    <p class="text-sm text-amber-800 bg-amber-50 rounded p-2">
+      The path starts more than <%= PoiRoute::FAR_START_METRES %> m from the parking. Check it starts at the right end (try Reverse).
+    </p>
+  <% end %>
+  <p class="text-xs text-gray-500">Draw path: click the map to add a point, click the line to add one in between, drag a point to move it, click a point to remove it.</p>
+  <div data-approach-editor-target="map" class="w-full rounded border" style="height: 28rem"></div>
 </div>
