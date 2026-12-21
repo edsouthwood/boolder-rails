@@ -34,6 +34,9 @@ through `OfflineCaches` (Ruby reads that file when rendering the worker), and `o
 **Downloads and browsing share these caches.** A saved area's pages sit in `app-v1` next to
 pages the phone merely visited. So:
 
+- `/area-labels.geojson` also has one point per crag group (`kind: "group"`, id
+  `group-<id>`); grouped crags carry `groupId`. Offline search lists a group only if its page
+  was visited.
 - A crag group's page (`/dartmoor/bovey-woods`) is in no area download: it's only there
   offline if the phone visited it. Its crags are saved one by one, as before.
 - **Never rename a cache to "clear" it.** On `activate` the SW deletes every cache not in

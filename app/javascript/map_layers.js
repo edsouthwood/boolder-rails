@@ -32,6 +32,20 @@ export function gradeStrokeExpression(palette) {
   return ["match", ["get", "grade"], pale, palette.outline || "#888", "rgba(0,0,0,0)"]
 }
 
+// Zoom from which a crag group's point gives way to its crags (the group's map link
+// opens at this zoom too: MapController, minZoom 12)
+export const GROUP_SPLIT_ZOOM = 12
+
+// Which area-label points show: below GROUP_SPLIT_ZOOM a group's point stands in for its
+// crags; from it the crags show and the group's point goes. Ungrouped crags always show.
+export function areaVisibilityFilter(splitZoom = GROUP_SPLIT_ZOOM) {
+  const isGroup = ['==', ['get', 'kind'], 'group']
+  return ['any',
+    ['all', isGroup, ['<', ['zoom'], splitZoom]],
+    ['all', ['!', isGroup], ['any', ['!', ['has', 'groupId']], ['>=', ['zoom'], splitZoom]]],
+  ]
+}
+
 // options: { mapDataSource, areaLabelsSource, contributeSource, contribute, gradeColors }
 export function addMapLayers(map, options) {
   const palette = options.gradeColors
@@ -201,6 +215,7 @@ export function addMapLayers(map, options) {
       'source': 'areas',
       'minzoom': 8,
       'maxzoom': 16,
+      'filter': areaVisibilityFilter(),
       'paint': {
         'circle-color': '#6F767A',
         'circle-opacity': 0.25,
@@ -222,9 +237,9 @@ export function addMapLayers(map, options) {
       'minzoom': 8,
       'maxzoom': 16,
       'filter': [
-        'any',
-        ['>=', ['zoom'], 10],
-        ['==', ['get', 'priority'], 1],
+        'all',
+        areaVisibilityFilter(),
+        ['any', ['>=', ['zoom'], 10], ['==', ['get', 'priority'], 1]],
       ],
       'layout': {
         'symbol-sort-key': ['get', 'priority'],

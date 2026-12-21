@@ -11,7 +11,8 @@ class MapController < ApplicationController
       # nothing mapped yet, which otherwise has no bounds at all
       @bounds = map_bounds(area.serialized_bounds)
     elsif params[:slug] && (cluster = Cluster.visible.find_by(slug: params[:slug].to_s.downcase)) && (bounds = cluster.serialized_bounds)
-      # A crag group spreads over a few km: let the map zoom out further than for one crag
+      # A crag group spreads over a few km: let the map zoom out further than for one crag,
+      # to the zoom its crags replace its point (map_layers.js GROUP_SPLIT_ZOOM)
       @cluster = cluster
       @bounds = map_bounds(bounds).merge(minZoom: 12)
     end
