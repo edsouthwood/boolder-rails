@@ -12,19 +12,23 @@
 
 <%= form_with url: admin_area_parking_path(area_slug: @area.slug), method: :post, class: "max-w-4xl space-y-6",
       data: { controller: "approach-editor", approach_editor_geojson_url_value: geojson_source_url(@area),
-              approach_editor_bounds_value: @area.serialized_bounds.to_json, approach_editor_path_value: @route.path_json || "[]" } do %>
+              approach_editor_bounds_value: @area.serialized_bounds.to_json, approach_editor_path_value: @route.path_json || "[]",
+              approach_editor_nearby_value: @nearby.map { |poi| { id: poi.id, name: poi.name, lon: poi.location.lon, lat: poi.location.lat } }.to_json } do %>
   <div class="bg-white shadow sm:rounded-lg p-6 space-y-4">
     <% if @nearby.any? %>
       <fieldset class="space-y-2">
         <legend class="text-sm font-medium text-gray-700 mb-1">Parking already on the map near here</legend>
+        <p class="text-xs text-gray-500">Pick one here or click its <strong>P</strong> on the map below.</p>
         <% @nearby.each do |poi| %>
           <label class="flex items-center gap-2 text-sm">
-            <%= radio_button_tag :poi_id, poi.id, params[:poi_id].to_s == poi.id.to_s %>
+            <%= radio_button_tag :poi_id, poi.id, params[:poi_id].to_s == poi.id.to_s,
+                  data: { approach_editor_target: "parkingChoice", action: "approach-editor#drawNearby" } %>
             <span><%= poi.name %> <span class="text-gray-500"><%= poi.grid_reference %></span></span>
           </label>
         <% end %>
         <label class="flex items-center gap-2 text-sm">
-          <%= radio_button_tag :poi_id, "", params[:poi_id].blank? %>
+          <%= radio_button_tag :poi_id, "", params[:poi_id].blank?,
+                data: { approach_editor_target: "parkingChoice", action: "approach-editor#drawNearby" } %>
           <span>A new parking spot:</span>
         </label>
       </fieldset>

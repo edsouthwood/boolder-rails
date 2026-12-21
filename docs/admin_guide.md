@@ -1354,8 +1354,11 @@ Circuits group problems by colour and difficulty range, following the Fontainebl
 Each crag's tool bar has a **Parking** tab: where to park and how far the walk is.
 
 - **Add parking**: pick a spot that's already on the map near the crag (it may serve another
-  crag too), or give a new one a name and its latitude/longitude (paste "50.59, -3.71" from a
-  map into either box). Then enter the distance to the crag in metres, on foot or by bike.
+  crag too, e.g. from a map points import): tick it in the list or click its hollow **P** on the
+  map under the form. Or give a new one a name and its latitude/longitude (paste "50.59, -3.71"
+  into either box, or **Place parking** and click the map). The distance to the crag in metres is
+  optional: left blank, it's the straight line to the nearest boulder outline (short of the real
+  walk); a drawn path replaces it.
 - **On the public map** each spot is a dark granite **P** (the base map's own car parks are blue squares) from zoom 12. Tapping it shows its name, the
   crags it serves with walking time, the grid reference and a **Directions** link (Google Maps).
   It is also in the crag page's Access list and is saved with offline downloads. Only published

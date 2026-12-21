@@ -63,15 +63,10 @@ class Admin::AreaParkingTest < ActionDispatch::IntegrationTest
     assert_equal spot, @mine.poi_routes.sole.poi
   end
 
-  test "a missing location or distance is shown back, saving nothing" do
+  test "a missing location is shown back, saving nothing" do
     assert_no_difference -> { Poi.count } do
       post admin_area_parking_path(area_slug: "mine"),
         params: { poi: { name: "No place" }, poi_route: { distance: "100", transport: "walking" } }
-    end
-    assert_response :unprocessable_entity
-
-    assert_no_difference -> { Poi.count } do
-      post admin_area_parking_path(area_slug: "mine"), params: new_spot_params.deep_merge(poi_route: { distance: "" })
     end
     assert_response :unprocessable_entity
   end
@@ -154,5 +149,16 @@ class Admin::AreaParkingTest < ActionDispatch::IntegrationTest
     assert_response :unprocessable_entity
     assert_match "5 km", flash[:error]
     assert_equal 0, @mine.poi_routes.count
+  end
+
+  test "picking nearby parking without a distance measures it, and the map offers the nearby spots" do
+    spot = Poi.create!(name: "Shared", poi_type: "parking", location: FACTORY.point(-3.701, 50.6))
+    get admin_area_new_parking_path(area_slug: "mine")
+    assert_select "form[data-approach-editor-nearby-value*=?]", "\"name\":\"Shared\""
+    assert_select "input[name='poi_route[distance]'][required]", count: 0
+
+    post admin_area_parking_path(area_slug: "mine"), params: { poi_id: spot.id, poi: { name: "" }, poi_route: { distance: "", transport: "walking" } }
+    assert_redirected_to admin_area_parking_path(area_slug: "mine")
+    assert_in_delta 71, @mine.poi_routes.sole.distance, 3
   end
 end

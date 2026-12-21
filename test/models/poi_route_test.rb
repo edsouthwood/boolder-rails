@@ -55,4 +55,20 @@ class PoiRouteTest < ActiveSupport::TestCase
     @route.path_json = [ [ -3.70, 50.6 ], [ -3.71, 50.6 ] ].to_json
     assert @route.starts_far_from_parking?
   end
+
+  test "with no distance and no path, it's the straight line to the nearest boulder" do
+    route = PoiRoute.create!(area: @area, poi: @parking, transport: "walking")
+    assert_in_delta 707, route.distance, 5, "parking is 0.01 degrees of longitude west of the outline"
+  end
+
+  test "a typed distance or a path wins over the straight line" do
+    assert_equal 999, PoiRoute.create!(area: @area, poi: @parking, transport: "walking", distance: 999).distance
+  end
+
+  test "a crag with no outlines measures to its middle, and none at all stays invalid" do
+    bare = Area.create!(name: "Bare", slug: "poi-route-bare-2")
+    route = PoiRoute.new(area: bare, poi: @parking, transport: "walking")
+    assert_not route.valid?, "no outlines, no bounds: nothing to measure to"
+    assert route.errors[:distance].any?
+  end
 end
