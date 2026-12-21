@@ -51,9 +51,12 @@ class ProblemsControllerTest < ActionDispatch::IntegrationTest
     get area_problem_url(@area.slug, @problem)
     assert_select "div", text: "Photo Arête", count: 0
 
-    @problem.update!(boulder: @area.boulders.create!(name: "Photo Arête"))
+    boulder = @area.boulders.create!(name: "Photo Arête")
+    @problem.update!(boulder: boulder)
     get area_problem_url(@area.slug, @problem)
     assert_select "div", text: "Photo Arête"
+    # It opens the boulder on the area's boulders page
+    assert_select "a[href=?]", area_boulders_path(@area, anchor: "boulder-#{boulder.id}"), text: "Photo Arête"
   end
 
   test "shows start hold markers when the line has them" do

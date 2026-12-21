@@ -1,0 +1,50 @@
+<% set_meta_tags title: "Boulders at #{@area.name}",
+                 description: "Every boulder at #{@area.name} on Dartmoor, with its topo photos and problems." %>
+<% set_meta_tags canonical: area_boulders_url(@area) %>
+<% content_for :json_ld do %>
+  <%= breadcrumb_json_ld([ "Dartmoor", areas_url ], [ @area.name, area_url(@area) ],
+                         [ "Boulders", area_boulders_url(@area) ]) %>
+<% end %>
+<div class="max-w-7xl mx-auto pt-6 sm:px-6 lg:px-8">
+  <div class="px-4 sm:px-0">
+    <div class="flex items-center space-x-1 text-sm font-medium text-gray-500">
+      <div><%= link_to "Dartmoor", areas_path, class: "hover:text-gray-700" %></div>
+      <svg xmlns="http://www.w3.org/2000/svg" class="h-3 w-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7" />
+      </svg>
+      <div><%= link_to @area.name, area_path(@area), class: "hover:text-gray-700" %></div>
+    </div>
+  </div>
+</div>
+
+<div class="max-w-7xl mx-auto sm:px-6 lg:px-8 mb-8">
+  <div class="lg:grid lg:grid-cols-2 lg:gap-16 mt-4">
+    <div class="col-span-1">
+      <div class="flex items-baseline justify-between gap-4 mb-4 px-4 sm:px-0">
+        <h1 class="text-2xl font-bold">
+          Boulders at <%= @area.name %><%-
+          -%><span class="font-semibold text-gray-400 ml-2">(<%= @sections.size %>)</span>
+        </h1>
+        <%= link_to "By grade", area_problems_path(@area), class: "text-sm text-granite hover:underline whitespace-nowrap" %>
+      </div>
+
+      <% if @sections.empty? && @loose.nil? %>
+        <p class="px-4 sm:px-0 text-gray-500">No problems have been mapped here yet.</p>
+      <% else %>
+        <p class="px-4 sm:px-0 mb-4 text-sm text-gray-500">
+          <%= pluralize(@problem_count, "problem") %>. Tap a boulder to see its photos and problems.
+        </p>
+        <div class="bg-white shadow sm:rounded-md divide-y divide-gray-200" data-controller="boulder-anchor">
+          <% @sections.each do |section| %>
+            <%= render "boulder_section", section: section,
+                       dom_id: "boulder-#{section.boulder.id}",
+                       title: section.boulder.name || "Unnamed boulder" %>
+          <% end %>
+          <% if @loose %>
+            <%= render "boulder_section", section: @loose, dom_id: "boulder-none", title: "Not on a boulder yet" %>
+          <% end %>
+        </div>
+      <% end %>
+    </div>
+  </div>
+</div>

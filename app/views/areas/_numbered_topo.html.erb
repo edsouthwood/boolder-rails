@@ -1,0 +1,27 @@
+<%# A topo photo with the given lines drawn and numbered (numbers: problem id => number).
+    link: true makes each number a link to its problem; lazy: true defers the photo until shown. %>
+<% link = local_assigns.fetch(:link, false) %>
+<% svg_height = topo_svg_height(topo) %>
+<div class="relative">
+  <%= image_tag topo_proxy_path(topo), alt: local_assigns.fetch(:alt, "Topo photo"), class: "w-full rounded border border-gray-200",
+                loading: (local_assigns[:lazy] ? "lazy" : nil) %>
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 <%= svg_height %>" class="absolute inset-0 w-full h-full">
+    <% lines.each do |line| %>
+      <path d="<%= topo_line_path(line.coordinates, svg_height) %>" fill="none" stroke="#000" stroke-opacity="0.45" stroke-width="5" stroke-linecap="round" />
+      <path d="<%= topo_line_path(line.coordinates, svg_height) %>" fill="none" stroke="<%= grade_color(line.problem.grade) %>" stroke-width="3" stroke-linecap="round" />
+    <% end %>
+    <% lines.each do |line| %>
+      <% x, y = topo_line_start(line.coordinates, svg_height) %>
+      <% marker = capture do %>
+        <circle cx="<%= x %>" cy="<%= y %>" r="10" fill="<%= grade_color(line.problem.grade) %>" stroke="#000" stroke-opacity="0.6" stroke-width="1.5" />
+        <text x="<%= x %>" y="<%= y %>" dy="4" text-anchor="middle" font-size="12" font-weight="700" font-family="sans-serif"
+              fill="<%= grade_text_color(line.problem.grade) %>"><%= numbers[line.problem_id] %></text>
+      <% end %>
+      <% if link %>
+        <a href="<%= problem_friendly_path(line.problem) %>" aria-label="<%= line.problem.name_with_fallback %>"><%= marker %></a>
+      <% else %>
+        <%= marker %>
+      <% end %>
+    <% end %>
+  </svg>
+</div>

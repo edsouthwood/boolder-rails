@@ -196,7 +196,8 @@ class Area < ApplicationRecord
   # that offline features rely on): every saved copy then shows "Update available".
   # 2: map-data problems carry areaName, area-labels carry path (offline search).
   # 3: problem pages link "Report a mistake"; the report form is saved too.
-  OFFLINE_FORMAT = 4
+  # 5: the area's boulders page is saved too.
+  OFFLINE_FORMAT = 5
 
   # Literal (non-interpolated) "latest change + row count" expressions per table.
   OFFLINE_VERSION_LATEST = {

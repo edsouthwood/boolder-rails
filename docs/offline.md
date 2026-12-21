@@ -26,7 +26,7 @@ through `OfflineCaches` (Ruby reads that file when rendering the worker), and `o
 
 | Cache | Holds | How it's filled |
 |---|---|---|
-| `app-v1` | HTML pages: browsed pages, and each saved area's area page, problem pages, map page, home, "My downloads", report form | Network-first (3.5 s timeout), and by area downloads |
+| `app-v1` | HTML pages: browsed pages, and each saved area's area page, boulders page, problem pages, map page, home, "My downloads", report form | Network-first (3.5 s timeout), and by area downloads |
 | `map-v1` | Map overlay GeoJSON, OpenFreeMap style/tiles/glyphs/sprites, CDN map libraries, and every `/assets/` file | Cache-first for assets and map hosts; network-first for GeoJSON |
 | `topos-v1` | Topo photos (`/proxy/topos/...`) | Cache-first, and by area downloads |
 | `images-v1` | Other photos (Active Storage proxy URLs: area covers etc.) | Cache-first |
@@ -65,7 +65,7 @@ The area page's button (`offline_download_controller.js`) calls `downloadArea`, 
 
 1. Fetches `/<area>/offline-data` (`Areas::OfflineDataController`): topo URLs, problem page
    URLs, bounds, and `version`.
-2. Caches topos, problem pages, the area, map, home, "My downloads", `/offline-status` and report pages, the assets the map
+2. Caches topos, problem pages, the area and its boulders page (`boulders_url`), map, home, "My downloads", `/offline-status` and report pages, the assets the map
    page loads, the overlay GeoJSON, and the base map for the area's bounds. The style and
    TileJSON are fetched fresh: OpenFreeMap tile URLs contain a dated snapshot that rotates.
 3. Writes `localStorage["offline_area_<slug>"]`: name, path, version, the URLs it cached

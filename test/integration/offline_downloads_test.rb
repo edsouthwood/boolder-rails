@@ -26,6 +26,7 @@ class OfflineDownloadsTest < ActionDispatch::IntegrationTest
 
     assert_equal @area.offline_version, data["version"]
     assert_equal area_path(@area), data["area_url"]
+    assert_equal area_boulders_path(@area), data["boulders_url"]
   end
 
   test "area page and home page carry current versions" do
