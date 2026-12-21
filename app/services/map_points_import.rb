@@ -72,9 +72,13 @@ class MapPointsImport
     end
   end
 
+  # The folder a pasted list goes in (there's only one)
+  LIST_FOLDER = "Pasted list"
+
   def self.parse(text)
     text = text.to_s.dup.force_encoding(Encoding::UTF_8).delete_prefix("﻿")
     raise ParseError, "That's a KMZ (zipped) file. Export the map as KML, or unzip it and choose the .kml inside." if text.start_with?("PK")
+    return parse_list(text) unless text.lstrip.start_with?("<")
 
     doc = begin
       Nokogiri::XML(text, nil, "UTF-8", Nokogiri::XML::ParseOptions::STRICT | Nokogiri::XML::ParseOptions::NONET)
@@ -106,6 +110,43 @@ class MapPointsImport
       end
     end
     Parsed.new(folders: folders.values, skipped: skipped)
+  end
+
+  # A pasted list of names and positions, as people send them: each name on its own line with
+  # the position on the next (blank lines between are fine), or both on one line
+  # ("Eyelid 50.602916, -3.676116"). Positions as CoordinatesText reads them.
+  def self.parse_list(text)
+    points = []
+    skipped = []
+    name = nil
+    text.each_line.with_index do |raw, index|
+      line = raw.squish
+      next if line.empty?
+
+      found = begin
+        CoordinatesText.find(line)
+      rescue CoordinatesText::Error => e
+        skipped << Skipped.new(folder: LIST_FOLDER, text: [ name, line ].compact.join(" "), reason: e.message)
+        name = nil
+        next
+      end
+      if found.nil?
+        skipped << Skipped.new(folder: LIST_FOLDER, text: name, reason: "no position after it") if name
+        name = line
+        next
+      end
+
+      point_name = found.before.presence || name
+      name = nil
+      if point_name.blank?
+        skipped << Skipped.new(folder: LIST_FOLDER, text: line, reason: "position without a name")
+      else
+        points << Point.new(key: "p#{index}", name: point_name, description: nil, lat: found.lat, lon: found.lon)
+      end
+    end
+    skipped << Skipped.new(folder: LIST_FOLDER, text: name, reason: "no position after it") if name
+    folders = points.any? ? [ Folder.new(key: "f0", name: LIST_FOLDER, points: points) ] : []
+    Parsed.new(folders: folders, skipped: skipped)
   end
 
   # "Waller Twr" → "Waller Tower", "Mini B?" → "Mini Boulder", "Slabs & Aretes" → "Slabs and Aretes"

@@ -19,7 +19,7 @@
       <li><a href="#boulder-photos" class="hover:underline">Boulder Photos from Visitors</a></li>
       <li><a href="#new-crags" class="hover:underline">New Crags Suggested by Visitors</a></li>
       <li><a href="#boulder-names" class="hover:underline">Boulder Names &amp; Problem Lists</a></li>
-      <li><a href="#map-points" class="hover:underline">Importing Map Points (KML)</a></li>
+      <li><a href="#map-points" class="hover:underline">Importing Map Points (KML or a pasted list)</a></li>
       <li><a href="#photo-import" class="hover:underline">Importing Problems from Photos</a></li>
       <li><a href="#location-editor" class="hover:underline">Location Editor (Drag-and-Drop)</a></li>
       <li><a href="#adding-boulders" class="hover:underline">Adding Boulders (GeoJSON)</a></li>
@@ -327,7 +327,8 @@ Unnamed Slab,,slab,false,,,,</pre>
         <ul class="list-disc list-inside space-y-1">
           <li>Select an outline and click one of the listed names shown under <strong>Name</strong> (type to narrow the list), or type a new name and press Enter. Picking a listed name that isn't drawn yet gives the outline that boulder's problems</li>
           <li>Picked the wrong listed name? Choosing a second one asks first: <strong>OK</strong> swaps (the old name goes back on the list with its problems); <strong>Cancel</strong> then offers to merge both lots of problems instead. Workbench photo ties follow the name</li>
-          <li><strong>Not on the map yet</strong> in the sidebar lists names still to draw: click one, then draw its outline</li>
+          <li><strong>Not on the map yet</strong> in the sidebar lists names still to draw: click one, then draw its outline. <strong>+ Add a boulder name</strong> adds one that isn't listed</li>
+          <li><strong>Pin</strong> by a name gives it a pin (an approximate position to draw from later), without a map file: paste a position from a phone or web map (<em>50.603153, -3.675835</em>) or an 8-figure grid reference (<em>SX 7123 8234</em>), tap <strong>Use my location</strong> at the rock (you're asked first if it's worse than 20 m), or <strong>Click the map</strong>. Drag a blue pin to move it. Pins over 3 km from the rest of the crag are refused; drawn boulders don't get pins. Unlocated problems on the boulder are estimated round the pin and follow it</li>
           <li>A LiDAR suggestion's popup has <strong>Add as a listed boulder…</strong></li>
           <li>Named outlines show their names on the editor map</li>
           <li>The workbench lists problems on the photo's boulder first, even unlocated ones, and drawing one gives it a location on that boulder. With no boulder outline, a problem without a location takes the photo's GPS instead (where the photo was taken), so it shows on the map ready to nudge into place</li>
@@ -338,15 +339,16 @@ Unnamed Slab,,slab,false,,,,</pre>
 
     <%# Map points %>
     <section id="map-points">
-      <%= render "admin/docs/section_header", title: "Importing Map Points (KML)" %>
+      <%= render "admin/docs/section_header", title: "Importing Map Points (KML or a pasted list)" %>
       <div class="prose-content text-sm text-gray-700 space-y-4">
         <p>Super admins: <strong>Areas → Import map points (KML)</strong>. Upload a KML of named pins (not KMZ). Get the map owner's OK before importing someone else's map.</p>
+        <p><strong>Or paste a list</strong> on the same page: pick the crag and paste names with positions (each name then its position on the next line, or both on one line). It previews like a KML folder; lines it can't use are listed as ignored. For a boulder or two, <strong>Pin</strong> in the boulder editor is quicker.</p>
         <ul class="list-disc list-inside space-y-1">
           <li>Each <strong>folder</strong> goes to the area with the same name, or becomes a new unpublished area. A <em>Parking</em> folder adds parking spots (not within 20 m of an existing one). Change a destination, then <strong>Update preview</strong></li>
           <li>Each <strong>pin</strong> is matched by name (B = Boulder, Wl = Wall, Twr = Tower, Rf = Roof…; "The" and a Boulder/Block ending are ignored). <strong>matches</strong> gives the undrawn boulder an approximate location; <strong>check</strong> means similar names only (skipped unless you pick one); <strong>new</strong> adds a boulder name at the pin; <strong>on the map</strong> changes nothing (warns if the outline is over 15 m away)</li>
           <li>Pins ending in <strong>?</strong> are skipped unless chosen. An unnamed outline near a pin can take its name (ticked within 5 m). Saved locations only move if you tick it</li>
           <li>Pins never draw outlines, and importing again changes nothing</li>
-          <li>In the <strong>boulder editor</strong>, located names are blue pins: click one to draw it there. A LiDAR suggestion with a pin on it offers <strong>Add as … (pin)</strong>, and <strong>Add all</strong> names each shape after its pin. Pins never show on the public site</li>
+          <li>In the <strong>boulder editor</strong>, located names are blue pins: click one to draw it there, or drag it to move it. A LiDAR suggestion with a pin on it offers <strong>Add as … (pin)</strong>, and <strong>Add all</strong> names each shape after its pin. Pins never show on the public site</li>
           <li><strong>Placeholder outlines at N pins</strong> puts a small outline (about 6 m across) at every pin, so those boulders and their problems are on the map now. They show on the public site; in the editor they're dashed blue until you reshape one and save (dragging it whole with ✥ keeps it a placeholder). Pins already inside an outline are skipped and named, so you can give that outline the name. Where LiDAR finds the rocks, use its <strong>Add all</strong> first: shapes only take a pin's name while it's still on the list</li>
         </ul>
       </div>

@@ -1,6 +1,6 @@
 class Admin::BouldersController < Admin::BaseController
-  before_action :set_area_from_slug, only: [ :index, :editor, :create, :placeholders ]
-  before_action :set_boulder,        only: [ :update, :destroy, :visibility, :rename ]
+  before_action :set_area_from_slug, only: [ :index, :editor, :create, :placeholders, :listed ]
+  before_action :set_boulder,        only: [ :update, :destroy, :visibility, :rename, :pin ]
   before_action -> { require_area_access((@area || @boulder.area).slug) }
 
   # Which boulders still need photos or lines (most urgent first)
@@ -51,6 +51,34 @@ class Admin::BouldersController < Admin::BaseController
     end
     render json: { made: made, skipped: skipped }
   rescue => e
+    render json: { error: e.message }, status: :unprocessable_entity
+  end
+
+  # Sets the map pin of a boulder that isn't drawn yet. at: pasted text (a GPS position or a
+  # grid reference, see CoordinatesText); lat + lon: a click, a drag or the phone's location;
+  # all blank: removes the pin.
+  def pin
+    lat, lon = pin_position
+    @boulder.pin_at!(lat, lon)
+    render json: { ok: true, id: @boulder.id, lat: @boulder.location&.lat, lon: @boulder.location&.lon }.compact
+  rescue CoordinatesText::Error, ArgumentError, ActiveRecord::RecordInvalid => e
+    render json: { error: e.message }, status: :unprocessable_entity
+  end
+
+  # Adds a boulder name that isn't drawn yet, with a pin if a position is given
+  def listed
+    name = params[:name].to_s.squish
+    raise ArgumentError, "Give the boulder a name" if name.empty?
+    if (existing = @area.boulders.where("lower(name) = ?", name.downcase).first)
+      raise ArgumentError, "#{existing.name} is already #{existing.placed? ? 'on the map' : 'on the list'}"
+    end
+
+    lat, lon = pin_position
+    boulder = Boulder.transaction do
+      @area.boulders.create!(name: name).tap { |created| created.pin_at!(lat, lon) if lat }
+    end
+    render json: { id: boulder.id, name: boulder.name, problems: 0, lat: boulder.location&.lat, lon: boulder.location&.lon }.compact
+  rescue CoordinatesText::Error, ArgumentError, ActiveRecord::RecordInvalid => e
     render json: { error: e.message }, status: :unprocessable_entity
   end
 
@@ -161,6 +189,17 @@ class Admin::BouldersController < Admin::BaseController
     end
     @boulder.absorb!(namesake)
     [ namesake, relisted ]
+  end
+
+  # [lat, lon] from the at text or lat/lon numbers; [nil, nil] when none are given
+  def pin_position
+    return CoordinatesText.parse(params[:at]) if params[:at].present?
+    return [ nil, nil ] if params[:lat].blank? && params[:lon].blank?
+
+    lat = Float(params[:lat].to_s, exception: false)
+    lon = Float(params[:lon].to_s, exception: false)
+    raise ArgumentError, "Latitude and longitude must be numbers" if lat.nil? || lon.nil? || lat.abs > 90 || lon.abs > 180
+    [ lat, lon ]
   end
 
   def set_area_from_slug
