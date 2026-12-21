@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, test } from "bun:test"
-import { areaPageUrls, formatBytes, isOutdated, legacyUrl, savedAreas, savedState } from "offline_areas"
+import { areaPageUrls, formatBytes, isOutdated, legacyUrl, savedAreas, savedState, searchOffline } from "offline_areas"
 
 beforeEach(() => localStorage.clear())
 
@@ -60,5 +60,29 @@ describe("formatBytes", () => {
     expect(formatBytes(2048)).toBe("2 KB")
     expect(formatBytes(5 * 1024 * 1024)).toBe("5.0 MB")
     expect(formatBytes(3 * 1024 * 1024 * 1024)).toBe("3.0 GB")
+  })
+})
+
+describe("searchOffline", () => {
+  test("lists a crag once, not again for its hull", async () => {
+    const bounds = { southWestLon: -3.8, southWestLat: 50.5, northEastLon: -3.7, northEastLat: 50.6 }
+    const files = {
+      "/map-data.geojson": { features: [] },
+      "/area-labels.geojson": { features: [
+        { type: "Feature", id: 4, geometry: { type: "Point", coordinates: [-3.75, 50.55] }, properties: { name: "Bonehill", path: "/dartmoor/bonehill", ...bounds } },
+        { type: "Feature", id: "hull-4", geometry: { type: "Polygon", coordinates: [] }, properties: { name: "Bonehill", kind: "hull", path: "/dartmoor/bonehill", ...bounds } },
+      ] },
+    }
+    const saved = new Set(["/dartmoor/bonehill"])
+    const original = globalThis.caches
+    globalThis.caches = {
+      match: async path => files[path] ? new Response(JSON.stringify(files[path])) : (saved.has(path) ? new Response("ok") : undefined),
+    }
+    try {
+      const results = await searchOffline("bonehill")
+      expect(results.map(r => r.id)).toEqual([4])
+    } finally {
+      globalThis.caches = original
+    }
   })
 })

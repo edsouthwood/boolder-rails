@@ -1,6 +1,6 @@
 class Admin::BouldersController < Admin::BaseController
   before_action :set_area_from_slug, only: [ :index, :editor, :create, :placeholders, :listed ]
-  before_action :set_boulder,        only: [ :update, :destroy, :visibility, :rename, :pin ]
+  before_action :set_boulder,        only: [ :update, :destroy, :visibility, :hull, :rename, :pin ]
   before_action -> { require_area_access((@area || @boulder.area).slug) }
 
   # Which boulders still need photos or lines (most urgent first)
@@ -112,6 +112,14 @@ class Admin::BouldersController < Admin::BaseController
         redirect_to url_from(params[:return_to]) || admin_area_boulders_path(area_slug: @boulder.area.slug)
       end
     end
+  end
+
+  # Leave an outlier boulder (and its problems) out of the crag's hull on the public map and
+  # the box the map flies to (CragHulls, Area#bounds), or put it back in. From the Boulders list.
+  def hull
+    @boulder.update!(ignore_for_area_hull: ActiveModel::Type::Boolean.new.cast(params[:ignore]))
+    flash[:notice] = "#{@boulder.display_name} #{@boulder.ignore_for_area_hull ? "left out of" : "back in"} the crag's outline on the map"
+    redirect_to url_from(params[:return_to]) || admin_area_boulders_path(area_slug: @boulder.area.slug)
   end
 
   # Rename from the Boulders list: drawn outlines and listed names not on the map yet alike.

@@ -62,4 +62,29 @@ class OfflineSearchDataTest < ActionDispatch::IntegrationTest
     assert_not features.find { |f| f["id"] == @area.id }["properties"].key?("groupId")
     assert_empty features.select { |f| f.dig("properties", "kind") == "group" }
   end
+
+  test "crags and groups carry hulls, with no path so offline search skips them" do
+    group = Cluster.create!(name: "Bovey Woods", slug: "bovey-woods")
+    @area.update!(cluster: group)
+    Area.create!(name: "Unmapped", slug: "unmapped", published: true)
+    Area.create!(name: "Draft", slug: "draft", published: false).problems.create!(name: "D", steepness: "wall", lat: 50.5, lon: -3.8)
+
+    get area_labels_url(format: :geojson)
+    features = JSON.parse(response.body)["features"]
+
+    hull = features.find { |f| f["id"] == "hull-#{@area.id}" }
+    assert_equal "Polygon", hull.dig("geometry", "type")
+    assert_equal "hull", hull.dig("properties", "kind")
+    assert_not hull["properties"].key?("path")
+    assert_in_delta 50.5, hull.dig("properties", "southWestLat"), 1e-6
+    assert_includes 12..15, hull.dig("properties", "shapeZoom")
+    assert_equal hull.dig("properties", "shapeZoom"), features.find { |f| f["id"] == @area.id }.dig("properties", "shapeZoom")
+
+    group_hull = features.find { |f| f["id"] == "grouphull-#{group.id}" }
+    assert_equal "groupHull", group_hull.dig("properties", "kind")
+    assert_not group_hull["properties"].key?("path")
+    assert_includes 10..11, group_hull.dig("properties", "shapeZoom")
+
+    assert_equal 2, features.count { |f| f.dig("geometry", "type") != "Point" }, "no hull for an unmapped or unpublished crag"
+  end
 end

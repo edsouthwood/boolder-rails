@@ -53,6 +53,7 @@ Rails.application.routes.draw do
     end
     resources :boulders, only: [ :update, :destroy ] do
       patch :visibility, on: :member
+      patch :hull, on: :member
       patch :rename, on: :member
       patch :pin, on: :member
     end

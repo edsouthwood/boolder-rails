@@ -46,6 +46,27 @@ export function areaVisibilityFilter(splitZoom = GROUP_SPLIT_ZOOM) {
   ]
 }
 
+// Area-label features are points (labels, circles, search) plus hull polygons
+// (AreaLabelsController, CragHulls): kind "hull" per crag, "groupHull" per crag group
+export const POINT_ONLY = ['==', ['geometry-type'], 'Point']
+const POLYGONS = ['match', ['geometry-type'], ['Polygon', 'MultiPolygon'], true, false]
+export const CRAG_HULL_FILTER = ['all', POLYGONS, ['==', ['get', 'kind'], 'hull']]
+// Group hulls cover ground between crags, so they only show from here (AreaLabelsController)
+export const GROUP_HULL_MIN_ZOOM = 10
+// ...and stay under the crag hulls a little past the split, then go (it's open moor by then)
+export const GROUP_HULL_MAX_ZOOM = 14
+export const GROUP_HULL_FILTER = ['all', POLYGONS, ['==', ['get', 'kind'], 'groupHull']]
+
+// `shown` from a feature's shapeZoom (the zoom its hull is big enough to see), `hidden` before
+// it. Feature data can't sit inside ['zoom'] in MapLibre, so this steps through whole zooms.
+// No shapeZoom (no hull, or a phone's older cached file) means `hidden` at every zoom.
+export function shapeShownExpression(shown, hidden, fromZoom = 8, toZoom = 15) {
+  const at = z => ['case', ['all', ['has', 'shapeZoom'], ['<=', ['get', 'shapeZoom'], z]], shown, hidden]
+  const steps = ['step', ['zoom'], at(fromZoom)]
+  for (let z = fromZoom + 1; z <= toZoom; z++) steps.push(z, at(z))
+  return steps
+}
+
 // Problem dots: points in map-data that aren't parking (parking features carry `kind`)
 export const PROBLEM_POINT_FILTER = ['all', ['==', ['geometry-type'], 'Point'], ['!', ['has', 'kind']]]
 export const PARKING_FILTER = ['all', ['==', ['geometry-type'], 'Point'], ['has', 'kind']]
@@ -292,24 +313,95 @@ export function addMapLayers(map, options) {
       data: options.areaLabelsSource,
     });
 
+    // Hulls take over from the circles once they're big enough (shapeZoom). A group's hull
+    // covers the ground between its crags, so it's faint and dashed. It stays under the crag
+    // hulls up to zoom 13, with the group's name on it (its point's label goes at the split).
+    map.addLayer({
+      'id': 'areas-group-hulls',
+      'type': 'fill',
+      'source': 'areas',
+      'minzoom': GROUP_HULL_MIN_ZOOM,
+      'maxzoom': GROUP_HULL_MAX_ZOOM,
+      'filter': GROUP_HULL_FILTER,
+      'paint': { 'fill-color': '#6F767A', 'fill-opacity': shapeShownExpression(0.06, 0) },
+    });
+    map.addLayer({
+      'id': 'areas-group-hulls-outline',
+      'type': 'line',
+      'source': 'areas',
+      'minzoom': GROUP_HULL_MIN_ZOOM,
+      'maxzoom': GROUP_HULL_MAX_ZOOM,
+      'filter': GROUP_HULL_FILTER,
+      'paint': {
+        'line-color': '#6F767A',
+        'line-width': 1,
+        'line-dasharray': [3, 2],
+        'line-opacity': shapeShownExpression(0.45, 0),
+      },
+    });
+    map.addLayer({
+      'id': 'areas-hulls',
+      'type': 'fill',
+      'source': 'areas',
+      'minzoom': GROUP_SPLIT_ZOOM,
+      'maxzoom': 16,
+      'filter': CRAG_HULL_FILTER,
+      'paint': { 'fill-color': '#6F767A', 'fill-opacity': shapeShownExpression(0.18, 0) },
+    });
+    map.addLayer({
+      'id': 'areas-hulls-outline',
+      'type': 'line',
+      'source': 'areas',
+      'minzoom': GROUP_SPLIT_ZOOM,
+      'maxzoom': 16,
+      'filter': CRAG_HULL_FILTER,
+      'paint': { 'line-color': '#6F767A', 'line-width': 1.5, 'line-opacity': shapeShownExpression(0.6, 0) },
+    });
+
     map.addLayer({
       'id': 'areas-circles',
       'type': 'circle',
       'source': 'areas',
       'minzoom': 8,
       'maxzoom': 16,
-      'filter': areaVisibilityFilter(),
+      'filter': ['all', POINT_ONLY, areaVisibilityFilter()],
       'paint': {
         'circle-color': '#6F767A',
-        'circle-opacity': 0.25,
+        'circle-opacity': shapeShownExpression(0, 0.25),
         'circle-stroke-color': '#6F767A',
         'circle-stroke-width': 1,
-        'circle-stroke-opacity': 0.5,
+        'circle-stroke-opacity': shapeShownExpression(0, 0.5),
         'circle-radius': [
           'interpolate', ['linear'], ['zoom'],
-          8,  ['interpolate', ['linear'], ['get', 'problemCount'], 0, 4,  50, 10, 250, 18],
-          12, ['interpolate', ['linear'], ['get', 'problemCount'], 0, 7,  50, 18, 250, 32],
+          // Small crags still get a circle you can see and tap; big ones stay modest at 12+
+          // so the hull that replaces the circle doesn't look like the crag shrinking
+          8,  ['interpolate', ['linear'], ['get', 'problemCount'], 0, 6,  50, 10, 250, 16],
+          12, ['interpolate', ['linear'], ['get', 'problemCount'], 0, 9,  50, 13, 250, 18],
         ],
+      },
+    });
+
+    // The group's name on its hull once its point has gone. Added before the crag labels, so
+    // a crag's name wins any overlap.
+    map.addLayer({
+      'id': 'areas-group-hull-names',
+      'type': 'symbol',
+      'source': 'areas',
+      'minzoom': GROUP_SPLIT_ZOOM,
+      'maxzoom': GROUP_HULL_MAX_ZOOM,
+      'filter': GROUP_HULL_FILTER,
+      // Inside the hull, shifting aside when a crag's name is in the way
+      'layout': {
+        'text-field': ['get', 'name'],
+        'text-font': ['Noto Sans Regular'], // offline downloads save Regular and Bold only
+        'text-size': 12,
+        'text-variable-anchor': ['center', 'top', 'bottom', 'left', 'right'],
+        'text-radial-offset': 1.2,
+      },
+      'paint': {
+        'text-color': '#6F767A',
+        'text-halo-color': '#fff',
+        'text-halo-width': 1.5,
       },
     });
 
@@ -321,6 +413,7 @@ export function addMapLayers(map, options) {
       'maxzoom': 16,
       'filter': [
         'all',
+        POINT_ONLY,
         areaVisibilityFilter(),
         ['any', ['>=', ['zoom'], 10], ['==', ['get', 'priority'], 1]],
       ],

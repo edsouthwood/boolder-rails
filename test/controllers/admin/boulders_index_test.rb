@@ -135,4 +135,24 @@ class Admin::BouldersIndexTest < ActionDispatch::IntegrationTest
 
     assert_select "form[action=?] input[name=name][value=?]", rename_admin_boulder_path(boulder), "Big Boulder"
   end
+
+  test "leaves an outlier boulder out of the crag outline, and puts it back" do
+    boulder = @mine.boulders.create!(name: "Far Rock", polygon: square(LON))
+    get admin_area_boulders_url(area_slug: "mine", show: "all")
+    assert_select "form[action=?] input[name=ignore][value='1']", hull_admin_boulder_path(boulder)
+
+    patch hull_admin_boulder_url(boulder), params: { ignore: "1" }
+    assert boulder.reload.ignore_for_area_hull
+    assert_redirected_to admin_area_boulders_path(area_slug: "mine")
+
+    patch hull_admin_boulder_url(boulder), params: { ignore: "0" }
+    assert_not boulder.reload.ignore_for_area_hull
+  end
+
+  test "an area admin can't change the outline of someone else's crag" do
+    theirs = Area.create!(name: "Theirs", slug: "theirs", published: true)
+    boulder = theirs.boulders.create!(name: "Their Rock", polygon: square(LON))
+    patch hull_admin_boulder_url(boulder), params: { ignore: "1" }
+    assert_not boulder.reload.ignore_for_area_hull
+  end
 end
