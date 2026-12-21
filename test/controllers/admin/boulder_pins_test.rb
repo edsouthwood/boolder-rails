@@ -45,6 +45,9 @@ class Admin::BoulderPinsTest < ActionDispatch::IntegrationTest
     problem = @mine.problems.create!(name: "Blink", steepness: "wall", boulder: @listed)
     @listed.estimate_location!(problem)
     before = problem.reload.location
+    # Estimated from a photo taken 100 m away: not from the pin, so it stays
+    from_photo = @mine.problems.create!(name: "Far", steepness: "wall", boulder: @listed,
+                                        location: FACTORY.point(-3.8995, 50.6014), location_estimated: true)
 
     patch pin_admin_boulder_path(@listed), params: { lat: 50.6006, lon: -3.8996 }, as: :json
     assert_response :success
@@ -52,6 +55,7 @@ class Admin::BoulderPinsTest < ActionDispatch::IntegrationTest
     assert_in_delta before.lat + 0.0001, after.lat, 1e-9
     assert_in_delta before.lon - 0.0001, after.lon, 1e-9
     assert problem.location_estimated
+    assert_in_delta 50.6014, from_photo.reload.location.lat, 1e-9
 
     patch pin_admin_boulder_path(@listed), params: { lat: "", lon: "" }, as: :json
     assert_response :success

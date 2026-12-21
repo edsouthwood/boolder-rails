@@ -81,6 +81,9 @@ class Boulder < ApplicationRecord
     update!(polygon: Boulder.placeholder_polygon(location), placeholder: true)
   end
 
+  # Estimated problems within this of a pin are taken to be spread round it, and move with it
+  FOLLOW_PIN_METRES = 25
+
   # How far from the rest of the area a hand-set pin may be: further is almost certainly a typo or the wrong crag
   PIN_MAX_METRES_FROM_AREA = 3000
 
@@ -240,12 +243,14 @@ class Boulder < ApplicationRecord
     end
   end
 
-  # Estimates spread round a pin that has moved go with it, keeping their spacing
+  # Estimates spread round a pin that has moved go with it, keeping their spacing. Ones further
+  # off (e.g. from where a photo was taken) stay: they weren't placed from the pin.
   def follow_moved_pin(skip)
     from = location_before_last_save
     dx = location.x - from.x
     dy = location.y - from.y
-    problems.with_location.where(location_estimated: true).where.not(id: skip).each do |problem|
+    problems.with_location.where(location_estimated: true).where.not(id: skip).
+      where("ST_DWithin(problems.location, ST_GeomFromText(?, 4326)::geography, ?)", from.as_text, FOLLOW_PIN_METRES).each do |problem|
       problem.move_estimate!(FACTORY.point(problem.location.x + dx, problem.location.y + dy))
     end
   end

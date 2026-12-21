@@ -1170,6 +1170,8 @@ export default class extends Controller {
     this.pinNameTarget.textContent = listed.name
     this.pinInputTarget.value = ''
     this.pinPanelTarget.classList.remove('hidden')
+    // On a phone the sidebar is short and scrolls: bring the panel into view
+    this.pinPanelTarget.scrollIntoView({ block: 'nearest' })
     this.showPinState()
     if (listed.lat != null) this.map.easeTo({ center: [listed.lon, listed.lat], zoom: Math.max(this.map.getZoom(), 17) })
   }
@@ -1287,7 +1289,8 @@ export default class extends Controller {
       delete listed.lon
     }
     this.renderUnplaced()
-    if (data.lat != null && body.at !== undefined) this.map.easeTo({ center: [data.lon, data.lat], zoom: Math.max(this.map.getZoom(), 17.5) })
+    // A click or a drag is already in view; a pasted position or the phone's may not be
+    if (data.lat != null && (body.at !== undefined || note)) this.map.easeTo({ center: [data.lon, data.lat], zoom: Math.max(this.map.getZoom(), 17.5) })
     const done = data.lat == null ? `Pin removed from ${listed.name}` : `${moved ? 'Moved' : 'Pinned'} ${listed.name}`
     this.showToast(done)
     if (this.pinning === listed) this.showPinState(note && data.lat != null ? `${done}, ${note}.` : null)
