@@ -9,6 +9,7 @@
 5. [Admin Accounts](#admin-accounts)
 6. [Permission Levels](#permission-levels)
 7. [Managing Areas](#managing-areas)
+    - [Crag groups](#crag-groups)
 8. [Bulk Upload (Problems)](#bulk-upload-problems)
 9. [Photo Inbox (Upload Many Photos)](#photo-inbox)
     - [Boulder Photos from Visitors](#boulder-photos)
@@ -448,6 +449,7 @@ problem, unpublished search results) also disappear when the login ends.
 ### Area admin restrictions
 - Area creation and deletion: super admin only
 - Circuits: super admin only
+- Crag groups (making them, and choosing a crag's group): super admin only
 - Bulk uploads, POIs, audit log: super admin only
 - GeoJSON import apply step: scoped to assigned areas (every area the file touches is checked)
 - Problems can only be moved between areas the admin has access to
@@ -483,6 +485,25 @@ Toggle the `published` checkbox on the edit screen. Unpublished areas are hidden
 
 ### Tags
 Available tags: `popular`, `beginner_friendly`, `family_friendly`, `dry_fast`
+
+### Crag groups (super admin only) {#crag-groups}
+A crag group shows several crags together under one name, such as **Bovey Woods** (Bearacleave,
+Stonelands, Rock Copse, Shaptor). Each crag stays a normal area with its own page, parking,
+grade chart, offline download and area admins; the group only links them.
+
+- **Make one:** Admin → Areas → **Crag groups** → New crag group. Give it a name, an address
+  (`bovey-woods`, so the page is at `/dartmoor/bovey-woods`; it can't be a crag's address), a short
+  introduction, and tick its crags. A crag can be in one group; ticking one that's in another group
+  moves it.
+- **Add a crag later:** pick the group in **Crag group** on the crag's edit form, or tick it on the group.
+- **What visitors see:** the group's page lists its published crags with their problem counts,
+  grades and parking, and links to the map zoomed to the whole group. On the crags list the group
+  sits in its place by name with its crags under it. Each crag's page says "Part of Bovey Woods"
+  and lists the others under **Also in Bovey Woods**. Searching for the group's name finds it.
+- **Hidden** until one of its crags is published.
+- **Parking** belongs to each crag, not the group: add it under POIs and Routes for each crag
+  (or a **Parking** folder in a map points import), and it shows on the group's page.
+- **Deleting** a group keeps its crags; they just stop being grouped.
 
 ---
 

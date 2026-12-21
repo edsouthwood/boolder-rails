@@ -1,0 +1,49 @@
+<%= form_with model: [ :admin, @cluster ] do |form| %>
+  <div class="shadow overflow-hidden sm:rounded-md">
+    <div class="px-4 py-5 bg-white sm:p-6">
+      <div class="grid grid-cols-6 gap-6">
+        <div class="col-span-6 sm:col-span-4">
+          <%= form.label :name %>
+          <%= form.text_field :name, autocomplete: "off", placeholder: "Bovey Woods" %>
+        </div>
+
+        <div class="col-span-6 sm:col-span-4">
+          <%= form.label :slug, "Address" %>
+          <%= form.text_field :slug, autocomplete: "off", placeholder: "bovey-woods" %>
+          <p class="mt-1 text-xs text-gray-500">The page is at /dartmoor/<em>address</em>. Lower-case letters, numbers and dashes; it can't be a crag's address.</p>
+        </div>
+
+        <div class="col-span-6">
+          <%= form.label :description, "Introduction" %>
+          <%= form.text_area :description, rows: 5 %>
+          <p class="mt-1 text-xs text-gray-500">Shown at the top of the group's page. Keep parking and approach on each crag's own page, since they differ.</p>
+        </div>
+
+        <fieldset class="col-span-6">
+          <legend class="text-sm font-medium text-gray-700">Crags in this group</legend>
+          <p class="mt-1 text-xs text-gray-500">A crag can be in one group. Ticking one that's in another group moves it here.</p>
+          <div class="mt-2 grid grid-cols-1 sm:grid-cols-2 gap-1">
+            <% Area.includes(:cluster).order(:name).each do |area| %>
+              <label class="flex items-center gap-2 text-sm text-gray-700">
+                <%= check_box_tag "cluster[area_ids][]", area.id, area.cluster_id.present? && area.cluster_id == @cluster.id, id: "cluster_area_#{area.id}" %>
+                <span><%= area.name %></span>
+                <% unless area.published? %><span class="text-yellow-500 text-xs">not published</span><% end %>
+                <% if area.cluster && area.cluster != @cluster %><span class="text-gray-400 text-xs">in <%= area.cluster.name %></span><% end %>
+              </label>
+            <% end %>
+          </div>
+          <%= hidden_field_tag "cluster[area_ids][]", "" %>
+        </fieldset>
+      </div>
+    </div>
+
+    <div class="px-4 py-3 bg-gray-50 flex justify-between items-center sm:px-6">
+      <div>
+        <% if @cluster.persisted? %>
+          <%= link_to "Delete group", admin_cluster_path(@cluster), data: { turbo_method: :delete, turbo_confirm: "Delete #{@cluster.name}? Its crags stay; they just stop being grouped." }, class: "text-sm text-red-600 hover:underline" %>
+        <% end %>
+      </div>
+      <button type="submit" class="btn"><%= @cluster.persisted? ? "Update" : "Save" %></button>
+    </div>
+  </div>
+<% end %>

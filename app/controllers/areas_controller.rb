@@ -7,6 +7,7 @@ class AreasController < ApplicationController
     @popular_areas_ids = Area.published.any_tags(:popular).pluck(:id).shuffle
 
     @areas_with_count = Area.published.sort_by { |a| I18n.transliterate(a.name) }
+    @crag_list = crag_list(@areas_with_count)
   end
 
   def levels
@@ -23,7 +24,8 @@ class AreasController < ApplicationController
     @circuits = @area.main_circuits
 
     @popular_problems = @area.problems.shown.with_location.where(featured: true).order(grade: :desc, popularity: :desc)
-    @nearby_areas = @area.nearby_areas
+    @group_siblings = @area.group_siblings
+    @nearby_areas = @area.nearby_areas(except: @group_siblings)
   end
 
   # Printable topo sheet: every published photo with its lines drawn and numbered,
@@ -100,5 +102,13 @@ class AreasController < ApplicationController
   def without_topo(problems, numbers)
     problems.reject { |problem| numbers.key?(problem.id) }.
       sort_by { |problem| [ Problem.grade_rank(problem.grade) || 99, problem.name_with_fallback.to_s ] }
+  end
+
+  # The crags list: each crag group in its place by name, with its crags under it, among
+  # the crags that aren't in a group. [[area, nil], [cluster, [area, …]], …]
+  def crag_list(areas)
+    groups = areas.select(&:cluster_id).group_by(&:cluster)
+    entries = areas.reject(&:cluster_id).map { |area| [ area, nil ] } + groups.to_a
+    entries.sort_by { |item, _| I18n.transliterate(item.name).downcase }
   end
 end

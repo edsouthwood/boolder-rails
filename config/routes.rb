@@ -72,6 +72,7 @@ Rails.application.routes.draw do
       end
     end
     resources :lines
+    resources :clusters, path: "groups", param: :slug, except: :show
     resources :pois
     resources :poi_routes
     resources :contribution_requests
@@ -149,6 +150,8 @@ Rails.application.routes.draw do
     get ":slug/problems", to: "areas#problems", as: :area_problems
     get ":slug/boulders", to: "areas#boulders", as: :area_boulders
     get ":slug/print", to: "areas#print", as: :area_print
+    # A crag group's page shares /dartmoor/<slug> with the crags (slugs can't clash)
+    get ":slug", to: "clusters#show", as: :cluster, constraints: ->(req) { Cluster.exists?(slug: req.path_parameters[:slug].to_s.downcase) }
     get ":slug", to: "areas#show", as: :area
 
     get "/", to: "areas#index", as: :areas

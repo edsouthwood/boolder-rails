@@ -133,7 +133,7 @@ export default class extends Controller {
     if(this.hasBoundsValue) { 
       let bounds = this.boundsValue
 
-      this.flyToBounds([[bounds.southWestLon, bounds.southWestLat], [bounds.northEastLon, bounds.northEastLat]])
+      this.flyToBounds([[bounds.southWestLon, bounds.southWestLat], [bounds.northEastLon, bounds.northEastLat]], bounds.minZoom)
     }
 
     if(this.hasProblemValue) {
@@ -310,7 +310,8 @@ export default class extends Controller {
     return (this.localeValue == 'en' && problem.nameEn) ? problem.nameEn : problem.name
   }
 
-  flyToBounds(bounds) {
+  // minZoom: how far out the camera may go (a crag group passes 12 to fit several crags)
+  flyToBounds(bounds, minZoom = 15) {
 
     var cameraOptions = this.map.cameraForBounds(
       bounds
@@ -320,7 +321,7 @@ export default class extends Controller {
       }
     );
 
-    cameraOptions.zoom = Math.max(15, cameraOptions.zoom)
+    cameraOptions.zoom = Math.max(minZoom, cameraOptions.zoom)
     cameraOptions.speed = 2
 
     this.map.flyTo(cameraOptions)
@@ -435,6 +436,6 @@ export default class extends Controller {
   }
 
   gotoarea(event) {
-    this.flyToBounds([[event.detail.south_west_lon, event.detail.south_west_lat], [event.detail.north_east_lon, event.detail.north_east_lat]])
+    this.flyToBounds([[event.detail.south_west_lon, event.detail.south_west_lat], [event.detail.north_east_lon, event.detail.north_east_lat]], event.detail.min_zoom)
   }
 }

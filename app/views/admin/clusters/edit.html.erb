@@ -1,0 +1,5 @@
+<% add_breadcrumb "Areas", admin_areas_path %>
+<% add_breadcrumb "Crag groups", admin_clusters_path %>
+<% add_breadcrumb @cluster.name_in_database, nil, class: "active" %>
+
+<div class="max-w-3xl"><%= render "form" %></div>

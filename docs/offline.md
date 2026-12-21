@@ -34,6 +34,8 @@ through `OfflineCaches` (Ruby reads that file when rendering the worker), and `o
 **Downloads and browsing share these caches.** A saved area's pages sit in `app-v1` next to
 pages the phone merely visited. So:
 
+- A crag group's page (`/dartmoor/bovey-woods`) is in no area download: it's only there
+  offline if the phone visited it. Its crags are saved one by one, as before.
 - **Never rename a cache to "clear" it.** On `activate` the SW deletes every cache not in
   its list, which deletes everyone's saved areas. Users must then save each area again.
   Rename only when stored copies genuinely can't be read, and say so in the PR.

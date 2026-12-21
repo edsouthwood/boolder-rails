@@ -10,6 +10,10 @@
   <% set_meta_tags og: { type: "website", image: cdn_image_url(@area.cover.variant(:medium)) } %>
   <% end %>
   <% set_meta_tags canonical: map_url(@area) %>
+<% elsif @cluster %>
+  <% set_meta_tags title: t("views.map.area.metas.title", area: @cluster.name) %>
+  <% set_meta_tags description: t("views.map.area.metas.description", area: @cluster.name) %>
+  <% set_meta_tags canonical: map_url(@cluster) %>
 <% else %>
   <% set_meta_tags title: t("views.map.fontainebleau.metas.title") %>
   <% set_meta_tags description: t("views.map.fontainebleau.metas.description") %>
