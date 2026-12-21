@@ -42,7 +42,30 @@ class MapPointsImportTest < ActiveSupport::TestCase
   test "rejects KMZ and files that aren't KML" do
     assert_raises(MapPointsImport::ParseError) { MapPointsImport.parse("PK\x03\x04zipped") }
     assert_raises(MapPointsImport::ParseError) { MapPointsImport.parse("<html><body>no</body></html>") }
-    assert_raises(MapPointsImport::ParseError) { MapPointsImport.parse("not xml at all <") }
+    # Text that isn't XML is read as a pasted list: here, one with no positions in it
+    assert_empty MapPointsImport.parse("not xml at all <").folders
+  end
+
+  test "parses a pasted list: name then position, or both on one line" do
+    parsed = MapPointsImport.parse(<<~LIST)
+      Boulder bros
+
+      50.603153,-3.675835
+      Eyelid 50.602916, -3.676116
+      No position here
+      Matinae
+      SX 7123 8234
+      Six figures
+      SX 712 823
+      Name for a laugh
+    LIST
+
+    folder = parsed.folders.sole
+    assert_equal MapPointsImport::LIST_FOLDER, folder.name
+    assert_equal [ "Boulder bros", "Eyelid", "Matinae" ], folder.points.map(&:name)
+    assert_in_delta(-3.675835, folder.points.first.lon)
+    assert_equal [ "No position here", "Six figures SX 712 823", "Name for a laugh" ], parsed.skipped.map(&:text)
+    assert_match "100 m square", parsed.skipped.second.reason
   end
 
   test "expands short forms and compares names without The or a generic ending" do

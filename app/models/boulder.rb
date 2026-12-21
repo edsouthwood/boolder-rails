@@ -81,6 +81,23 @@ class Boulder < ApplicationRecord
     update!(polygon: Boulder.placeholder_polygon(location), placeholder: true)
   end
 
+  # How far from the rest of the area a hand-set pin may be: further is almost certainly a typo or the wrong crag
+  PIN_MAX_METRES_FROM_AREA = 3000
+
+  # Sets (or with nil, clears) the map pin of a boulder that isn't drawn yet, from the boulder
+  # editor. A drawn boulder's outline is its position, so it gets no pin.
+  def pin_at!(lat, lon)
+    raise ArgumentError, "#{display_name} is already drawn: move its outline instead" if placed?
+    return update!(location: nil) if lat.nil?
+
+    point = FACTORY.point(lon.to_f, lat.to_f)
+    metres = area.metres_to_nearest_mapped(point, except_boulder: self)
+    if metres && metres > PIN_MAX_METRES_FROM_AREA
+      raise ArgumentError, "That's #{(metres / 1000.0).round(1)} km from #{area.name}. Check the position (latitude first, e.g. 50.60, -3.67)."
+    end
+    update!(location: point)
+  end
+
   # Gives a problem on this boulder with no location an estimated one from the boulder
   # (see estimated_location_for) and flags it, like Topo#estimate_location!. Returns
   # whether it was located.
@@ -213,12 +230,23 @@ class Boulder < ApplicationRecord
   def estimate_problem_locations
     cursor = {}
     placed_now = problems.without_location.order(:id).select { |problem| estimate_location!(problem, cursor: cursor) }
+    follow_moved_pin(placed_now) if !placed? && saved_change_to_location? && location_before_last_save && location
     return unless saved_change_to_polygon? && placed?
 
     problems.with_location.where(location_estimated: true).where.not(id: placed_now).order(:id).each do |problem|
       point = (estimated_location_for(problem, near: problem.location) if spread_along_outline(self, problem.location, 0)) ||
         estimated_location_for(problem, cursor: cursor)
       problem.move_estimate!(point) unless point.nil? || metres_between(point, problem.location) < 0.5
+    end
+  end
+
+  # Estimates spread round a pin that has moved go with it, keeping their spacing
+  def follow_moved_pin(skip)
+    from = location_before_last_save
+    dx = location.x - from.x
+    dy = location.y - from.y
+    problems.with_location.where(location_estimated: true).where.not(id: skip).each do |problem|
+      problem.move_estimate!(FACTORY.point(problem.location.x + dx, problem.location.y + dy))
     end
   end
 

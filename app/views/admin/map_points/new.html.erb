@@ -1,7 +1,7 @@
 <% add_breadcrumb "Dartmoor", admin_areas_path %>
 <% add_breadcrumb "Import map points", nil, class: "active" %>
 
-<h1 class="my-3">Import map points (KML)</h1>
+<h1 class="my-3">Import map points</h1>
 
 <div class="max-w-3xl space-y-4">
   <p class="text-sm text-gray-600">
@@ -19,6 +19,27 @@
     <label class="block">
       <span class="block text-sm font-medium text-gray-700 mb-1">KML file</span>
       <%= file_field_tag :file, accept: ".kml,application/vnd.google-earth.kml+xml,application/xml,text/xml", class: "text-sm" %>
+    </label>
+    <button type="submit" class="btn">Preview</button>
+  <% end %>
+
+  <h2 class="text-base font-semibold text-gray-900 pt-4 border-t">Or paste a list</h2>
+  <p class="text-sm text-gray-600">
+    Names and positions for one crag, as someone might send them: each name with its position on the next line,
+    or both on one line. Positions as a phone or web map copies them (<em>50.603153, -3.675835</em>) or 8-figure
+    OS grid references (<em>SX 7123 8234</em>). For a single boulder, <strong>Pin</strong> in the boulder editor is quicker.
+  </p>
+  <%= form_with url: admin_map_points_preview_path, class: "space-y-3" do %>
+    <label class="block">
+      <span class="block text-sm font-medium text-gray-700 mb-1">Crag</span>
+      <%= select_tag "targets[f0]",
+            options_for_select(Area.order(:name).map { |area| [ "#{area.name}#{" (unpublished)" unless area.published}", "area:#{area.id}" ] }),
+            include_blank: "Pick the crag", required: true, class: "text-sm rounded-md border-gray-300" %>
+    </label>
+    <label class="block">
+      <span class="block text-sm font-medium text-gray-700 mb-1">List</span>
+      <%= text_area_tag :text, nil, rows: 10, required: true, class: "w-full text-sm font-mono rounded-md border-gray-300",
+            placeholder: "Boulder bros\n50.603153,-3.675835\n\nEyelid 50.602916, -3.676116" %>
     </label>
     <button type="submit" class="btn">Preview</button>
   <% end %>

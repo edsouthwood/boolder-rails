@@ -1,4 +1,5 @@
-# Upload a KML file of map points (folders of named pins): preview where each one goes, then
+# Upload a KML file of map points (folders of named pins), or paste a list of names and
+# positions for one crag: preview where each one goes, then
 # apply. Super admins only, as one file can create areas and parking spots. See MapPointsImport.
 class Admin::MapPointsController < Admin::BaseController
   before_action :require_super_admin
@@ -12,7 +13,7 @@ class Admin::MapPointsController < Admin::BaseController
 
     @import = build_import(@text)
     if @import.parsed.folders.empty?
-      redirect_to admin_new_map_points_path, flash: { error: "No named points found in that file." }
+      redirect_to admin_new_map_points_path, flash: { error: "No named points found in that file or list." }
     end
   rescue MapPointsImport::ParseError => e
     redirect_to admin_new_map_points_path, flash: { error: e.message }
@@ -58,7 +59,7 @@ class Admin::MapPointsController < Admin::BaseController
     text = file.respond_to?(:read) ? file.read(MapPointsImport::MAX_BYTES + 1).to_s : params[:text].to_s
     text = text.dup.force_encoding("UTF-8")
     @error = "That's more than #{MapPointsImport::MAX_BYTES / 1.megabyte} MB; split the map up." if text.bytesize > MapPointsImport::MAX_BYTES
-    @error ||= "Choose a KML file first." if text.strip.empty?
+    @error ||= "Choose a KML file or paste a list first." if text.strip.empty?
     @error ||= "The file isn't readable text. Export the map as KML." unless text.start_with?("PK") || text.valid_encoding?
     text
   end

@@ -33,6 +33,7 @@ Rails.application.routes.draw do
       get  "boulder-editor", to: "boulders#editor",       as: :boulder_editor
       post "boulders",       to: "boulders#create",       as: :boulders
       post "boulders/placeholders", to: "boulders#placeholders", as: :boulder_placeholders
+      post "boulders/listed", to: "boulders#listed", as: :listed_boulders
       get  "boulders",       to: "boulders#index"
       get  "problem-list",         to: "problem_lists#new",     as: :problem_list
       post "problem-list/preview", to: "problem_lists#preview", as: :problem_list_preview
@@ -47,6 +48,7 @@ Rails.application.routes.draw do
     resources :boulders, only: [ :update, :destroy ] do
       patch :visibility, on: :member
       patch :rename, on: :member
+      patch :pin, on: :member
     end
     resources :circuits
     resources :imports do

@@ -4,12 +4,16 @@ import { insertionIndex, crossingEdges } from 'polygon_geometry'
 // States: 'idle' | 'drawing' | 'selected'
 
 export default class extends Controller {
+  // A phone location less accurate than this asks before it's saved as a pin
+  static PIN_ACCURACY_METRES = 20
+
   static targets = [
     'mapContainer', 'drawBtn', 'drawingActions', 'selectedActions',
     'status', 'count', 'countSuffix', 'boulderList', 'basemapBtn', 'attribution',
     'toggleProblemsBtn', 'lidarBtn', 'lidarOpacity',
     'suggestBtn', 'suggestStatus', 'useLidarBtn', 'addAllBtn',
-    'nameInput', 'nameOptions', 'nameOptionsBox', 'unplacedSection', 'unplacedList', 'placeholdersBtn',
+    'nameInput', 'nameOptions', 'nameOptionsBox', 'unplacedSection', 'unplacedList', 'unplacedHint', 'placeholdersBtn',
+    'pinPanel', 'pinName', 'pinInput', 'pinHereBtn', 'pinStatus', 'pinRemoveBtn', 'newNameInput', 'newNameAtInput',
     'hideBtn', 'hiddenNote', 'removePointBtn',
     'imageInput', 'imageChooseBtn', 'imageControls', 'imageOpacity', 'imageAdjustBtn',
     'imageFindBtn', 'imageFindStatus', 'imageAddAllBtn', 'imageGap', 'imageInk',
@@ -18,6 +22,8 @@ export default class extends Controller {
     geojsonUrl: String,
     createUrl: String,
     placeholdersUrl: String,
+    listedUrl: String,
+    pinUrlTemplate: String,
     updateUrlTemplate: String,
     deleteUrlTemplate: String,
     visibilityUrlTemplate: String,
@@ -25,7 +31,7 @@ export default class extends Controller {
     maptilerKey: String,
     azureKey: String,
     mapboxKey: String,
-    // Names from a problem list with no outline yet: [{ id, name, problems }]
+    // Names from a problem list with no outline yet: [{ id, name, problems, lat?, lon? }]
     unplaced: { type: Array, default: [] },
     focusId: Number, // ?boulder=ID: zoom to and select it
     placeId: Number, // ?place=ID: start drawing the outline for that listed name
@@ -53,6 +59,7 @@ export default class extends Controller {
     this.originalRing = null
     this.unplaced = [...this.unplacedValue]
     this.placing = null // the listed name being drawn, if any
+    this.pinning = null // the listed name whose pin panel is open, if any
 
     const bounds = this.boundsValue
     const sw = bounds.south_west
@@ -103,6 +110,7 @@ export default class extends Controller {
       if (e.target.closest?.('input, textarea, select, [contenteditable]')) return
       if (e.key === 'Escape') {
         if (this.state === 'drawing') this.cancelDrawing()
+        else if (this.state === 'pinning') this.cancelPinClick()
         else this.unpickVertex()
       } else if (e.key === 'Delete' || e.key === 'Backspace') {
         if (this.state === 'drawing') { e.preventDefault(); this.removeLastDrawnPoint() }
@@ -281,7 +289,7 @@ export default class extends Controller {
 
     // Click on a suggestion (outside any boulder) to offer adding or replacing
     this.map.on('click', 'suggestions-fill', (e) => {
-      if (this.state === 'drawing') return
+      if (this.state === 'drawing' || this.state === 'pinning') return
       if (this.map.queryRenderedFeatures(e.point, { layers: ['boulders-fill'] }).length) return
       this.showSuggestionPopup(e.features[0].properties.index, e.lngLat)
     })
@@ -320,6 +328,8 @@ export default class extends Controller {
   // ─── Drawing ────────────────────────────────────────────────────────────────
 
   startDrawing() {
+    this.cancelPinClick()
+    this.state = 'idle'
     this.deselect()
     if (this.overlayHandles) this.setOverlayAdjusting(false) // handles would catch the clicks
     this.state = 'drawing'
@@ -1033,23 +1043,35 @@ export default class extends Controller {
   }
 
   renderUnplaced() {
-    this.unplacedSectionTarget.classList.toggle('hidden', this.unplaced.length === 0)
+    this.unplacedHintTarget.textContent = this.unplaced.length
+      ? 'Click a name, then draw its outline. Pin gives it a position without drawing.'
+      : 'Every listed boulder is drawn.'
     this.renderPins()
     const pinned = this.pinsForPlaceholders().length
     this.placeholdersBtnTarget.classList.toggle('hidden', pinned === 0)
     this.placeholdersBtnTarget.textContent = `Placeholder outlines at ${pinned} pin${pinned === 1 ? '' : 's'}`
     this.unplacedListTarget.replaceChildren(...this.unplaced.map(u => {
-      const row = this.element_('button', 'block w-full text-left py-0.5 text-gray-700 hover:text-granite-dark', u.name)
-      row.type = 'button'
-      row.append(this.element_('span', 'text-gray-400', ` · ${u.problems}`))
+      const row = this.element_('div', 'flex items-center gap-1', '')
+      const name = this.element_('button', 'flex-1 min-w-0 text-left py-0.5 text-gray-700 hover:text-granite-dark truncate', u.name)
+      name.type = 'button'
+      name.append(this.element_('span', 'text-gray-400', ` · ${u.problems}`))
       if (u.lat != null) {
-        row.append(this.element_('span', 'text-sky-600', ' · pin'))
-        row.title = 'Has an approximate location from a map-points import: click to go there and draw it'
+        name.append(this.element_('span', 'text-sky-600', ' · pin'))
+        name.title = 'Has an approximate location: click to go there and draw it'
       }
-      row.dataset.boulderId = u.id
-      row.dataset.action = 'click->admin-boulder-editor#placeClick'
+      name.dataset.boulderId = u.id
+      name.dataset.action = 'click->admin-boulder-editor#placeClick'
+      const pin = this.element_('button', 'flex-shrink-0 px-1.5 rounded border border-sky-300 text-sky-700 hover:bg-sky-100', 'Pin')
+      pin.type = 'button'
+      pin.title = u.lat != null ? `Move or remove the pin for ${u.name}` : `Give ${u.name} a pin`
+      pin.setAttribute('aria-label', pin.title)
+      pin.dataset.boulderId = u.id
+      pin.dataset.action = 'click->admin-boulder-editor#openPinPanel'
+      row.append(name, pin)
       return row
     }))
+    // The open panel's name may have been drawn (or merged) meanwhile
+    if (this.pinning && !this.unplaced.includes(this.pinning)) this.closePinPanel()
   }
 
   placeClick(e) {
@@ -1108,22 +1130,201 @@ export default class extends Controller {
     return this.unplaced.filter(u => u.lat != null && !this.skippedPins.has(u.id))
   }
 
-  // Pins for listed names that have an approximate location (from a map-points import) but
-  // no outline yet. Plain markers: not draggable, and their element's classes are set once,
-  // before maplibre adds its own (replacing className later drops maplibregl-marker).
+  // Pins for listed names that have an approximate location but no outline yet. Drag one to
+  // move it; click it to draw the outline there. Their element's classes are set once, before
+  // maplibre adds its own (replacing className later drops maplibregl-marker).
   renderPins() {
     (this.pinMarkers || []).forEach(marker => marker.remove())
     this.pinMarkers = this.unplaced.filter(u => u.lat != null).map(u => {
       const el = document.createElement('button')
       el.type = 'button'
       el.className = 'flex items-center gap-1 text-[11px] leading-none text-white whitespace-nowrap'
-      el.title = `${u.name}: approximate position. Click to draw its outline here.`
+      el.title = `${u.name}: approximate position. Drag to move it, or click to draw its outline here.`
       const dot = this.element_('span', 'block w-2.5 h-2.5 rounded-full bg-sky-500 ring-2 ring-white', '')
       const label = this.element_('span', 'px-1 py-0.5 rounded bg-black/60', u.name)
       el.append(dot, label)
-      el.addEventListener('click', (e) => { e.stopPropagation(); if (this.state !== 'drawing') this.startPlacing(u.id) })
-      return new maplibregl.Marker({ element: el, anchor: 'left', offset: [-5, 0] }).setLngLat([u.lon, u.lat]).addTo(this.map)
+      el.addEventListener('click', (e) => {
+        e.stopPropagation()
+        if (this._pinDragged) { this._pinDragged = false; return } // the click that ends a drag
+        if (this.state !== 'drawing' && this.state !== 'pinning') this.startPlacing(u.id)
+      })
+      const marker = new maplibregl.Marker({ element: el, anchor: 'left', offset: [-5, 0], draggable: true })
+        .setLngLat([u.lon, u.lat]).addTo(this.map)
+      marker.on('dragstart', () => { this._pinDragged = true })
+      marker.on('dragend', () => {
+        setTimeout(() => { this._pinDragged = false }, 0) // after the click a drag can end with
+        const { lat, lng } = marker.getLngLat()
+        this.sendPin(u, { lat, lon: lng })
+      })
+      return marker
     })
+  }
+
+  // ─── Pins (for listed names not drawn yet) ───────────────────────────────────
+
+  openPinPanel(e) {
+    const listed = this.unplaced.find(u => u.id === parseInt(e.currentTarget.dataset.boulderId, 10))
+    if (!listed) return
+    this.cancelPinClick()
+    this.pinning = listed
+    this.pinNameTarget.textContent = listed.name
+    this.pinInputTarget.value = ''
+    this.pinPanelTarget.classList.remove('hidden')
+    this.showPinState()
+    if (listed.lat != null) this.map.easeTo({ center: [listed.lon, listed.lat], zoom: Math.max(this.map.getZoom(), 17) })
+  }
+
+  closePinPanel() {
+    this.cancelPinClick()
+    this.pinning = null
+    this.pinPanelTarget.classList.add('hidden')
+  }
+
+  showPinState(message = null) {
+    const listed = this.pinning
+    if (!listed) return
+    this.pinRemoveBtnTarget.classList.toggle('hidden', listed.lat == null)
+    this.pinStatusTarget.textContent = message ||
+      (listed.lat != null ? `Pinned at ${listed.lat.toFixed(6)}, ${listed.lon.toFixed(6)}` : 'No pin yet.')
+  }
+
+  savePinText(e) {
+    e?.preventDefault()
+    const text = this.pinInputTarget.value.trim()
+    if (!text || !this.pinning) return
+    this.sendPin(this.pinning, { at: text }).then(ok => { if (ok) this.pinInputTarget.value = '' })
+  }
+
+  // The next click on the map puts the pin there
+  pinByClick() {
+    if (!this.pinning) return
+    if (this.state === 'drawing') this.cancelDrawing()
+    this.deselect()
+    this.cancelPinClick()
+    this.state = 'pinning'
+    this.map.getCanvas().style.cursor = 'crosshair'
+    this.setStatus(`Click the map where ${this.pinning.name} is (Esc to cancel)`)
+    const listed = this.pinning
+    this._onPinClick = (e) => {
+      this.cancelPinClick()
+      this.sendPin(listed, { lat: e.lngLat.lat, lon: e.lngLat.lng })
+    }
+    this.map.once('click', this._onPinClick)
+  }
+
+  cancelPinClick() {
+    if (this._onPinClick) {
+      this.map.off('click', this._onPinClick)
+      this._onPinClick = null
+    }
+    if (this.state !== 'pinning') return
+    this.map.getCanvas().style.cursor = ''
+    this.setStatus('Click a polygon to select')
+    // Back to idle once this click has reached the other handlers, so it doesn't also select a boulder
+    setTimeout(() => { if (this.state === 'pinning') this.state = 'idle' }, 0)
+  }
+
+  // The phone's (or laptop's) own position, for someone standing at the rock
+  pinHere() {
+    const listed = this.pinning
+    if (!listed) return
+    if (!navigator.geolocation) return this.showPinState('This browser can\'t tell where you are.')
+    this.pinHereBtnTarget.disabled = true
+    this.showPinState('Finding where you are…')
+    navigator.geolocation.getCurrentPosition(position => {
+      this.pinHereBtnTarget.disabled = false
+      const { latitude, longitude, accuracy } = position.coords
+      const metres = Math.round(accuracy)
+      // Under trees or right after unlocking, a phone can be 50 m out: say so before saving
+      if (metres > this.constructor.PIN_ACCURACY_METRES &&
+          !confirm(`Your location is only accurate to about ${metres} m. Use it anyway?\n\n` +
+            'Waiting a minute in the open, or standing right by the rock, usually helps.')) {
+        return this.showPinState(`Not saved: accurate to about ${metres} m.`)
+      }
+      this.sendPin(listed, { lat: latitude, lon: longitude }, `accurate to about ${metres} m`)
+    }, error => {
+      this.pinHereBtnTarget.disabled = false
+      this.showPinState(error.code === error.PERMISSION_DENIED
+        ? 'Location is blocked for this site: allow it in your browser settings.'
+        : 'Couldn\'t get your location. Try again in the open.')
+    }, { enableHighAccuracy: true, timeout: 30000, maximumAge: 0 })
+  }
+
+  removePin() {
+    const listed = this.pinning
+    if (!listed || listed.lat == null) return
+    if (!confirm(`Remove the pin for ${listed.name}?`)) return
+    this.sendPin(listed, { lat: '', lon: '' })
+  }
+
+  // Saves a pin: { at: text } or { lat, lon } (both '' removes it). Resolves to whether it saved.
+  async sendPin(listed, body, note = null) {
+    const csrfToken = document.querySelector('meta[name="csrf-token"]')?.content
+    let data
+    try {
+      const response = await fetch(this.pinUrlTemplateValue.replace('BOULDER_ID', listed.id), {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json', 'Accept': 'application/json', 'X-CSRF-Token': csrfToken },
+        body: JSON.stringify(body),
+      })
+      data = await response.json()
+    } catch {
+      data = { error: 'Network error: pin not saved' }
+    }
+    if (data.error) {
+      this.showToast(data.error, true)
+      if (this.pinning === listed) this.showPinState(data.error)
+      this.renderPins() // a dragged pin goes back
+      return false
+    }
+
+    const moved = listed.lat != null
+    if (data.lat != null) {
+      listed.lat = data.lat
+      listed.lon = data.lon
+    } else {
+      delete listed.lat
+      delete listed.lon
+    }
+    this.renderUnplaced()
+    if (data.lat != null && body.at !== undefined) this.map.easeTo({ center: [data.lon, data.lat], zoom: Math.max(this.map.getZoom(), 17.5) })
+    const done = data.lat == null ? `Pin removed from ${listed.name}` : `${moved ? 'Moved' : 'Pinned'} ${listed.name}`
+    this.showToast(done)
+    if (this.pinning === listed) this.showPinState(note && data.lat != null ? `${done}, ${note}.` : null)
+    return true
+  }
+
+  // A boulder name not on the list yet, with a pin if a position is given
+  async addListed(e) {
+    e?.preventDefault()
+    const name = this.newNameInputTarget.value.trim()
+    if (!name) return this.newNameInputTarget.focus()
+    const csrfToken = document.querySelector('meta[name="csrf-token"]')?.content
+    let data
+    try {
+      const response = await fetch(this.listedUrlValue, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Accept': 'application/json', 'X-CSRF-Token': csrfToken },
+        body: JSON.stringify({ name, at: this.newNameAtInputTarget.value.trim() }),
+      })
+      data = await response.json()
+    } catch {
+      data = { error: 'Network error: not added' }
+    }
+    if (data.error) return this.showToast(data.error, true)
+
+    this.newNameInputTarget.value = ''
+    this.newNameAtInputTarget.value = ''
+    this.unplaced.push(data)
+    this.unplaced.sort((a, b) => a.name.localeCompare(b.name))
+    this.renderUnplaced()
+    this.showToast(`Added ${data.name}`)
+    if (data.lat != null) {
+      this.map.easeTo({ center: [data.lon, data.lat], zoom: Math.max(this.map.getZoom(), 17.5) })
+    } else {
+      // No position given: straight to its pin panel (e.g. for Use my location)
+      this.openPinPanel({ currentTarget: { dataset: { boulderId: String(data.id) } } })
+    }
   }
 
   // With no outlines yet, the area's view comes from a few located problems at most: show

@@ -14,7 +14,7 @@
     - [Boulder Photos from Visitors](#boulder-photos)
     - [New Crags Suggested by Visitors](#new-crags)
     - [Boulder Names and Importing a Problem List](#boulder-names)
-    - [Importing Map Points (KML)](#map-points)
+    - [Importing Map Points (KML or a pasted list)](#map-points)
 10. [Importing Problems from Photos](#importing-from-photos)
 11. [Location Editor (Drag-and-Drop)](#location-editor)
 12. [Adding Boulders (Polygon Map Data)](#adding-boulders)
@@ -675,8 +675,21 @@ its edit form.
   split one boulder in two; cancel again to change nothing.
 - Photos tied to a listed boulder in the workbench (and visitor photos of it) move to the outline
   that takes over its name. Deleting an outline clears photo ties to it.
-- **Not on the map yet** (sidebar) lists listed names without an outline, with their number of
-  problems. Click one, then draw its outline as usual; it's saved onto that boulder.
+- **Not on the map yet** (sidebar, near the top) lists listed names without an outline, with their
+  number of problems. Click one, then draw its outline as usual; it's saved onto that boulder.
+  **+ Add a boulder name** adds one that isn't on the list yet, with a position if you have one.
+- **Pins without a map file.** Click **Pin** next to a name to give it a pin (its approximate position,
+  a guide for drawing the outline later). Any admin for the area can do this:
+  - **Paste** what a phone or web map copies (long-press the spot in Google Maps, then copy:
+    `50.603153, -3.675835`), degrees-minutes-seconds, or an **8-figure OS grid reference**
+    (`SX 7123 8234`; a 6-figure one is a 100 m square, so it's refused). Longitude first is fine.
+  - **Use my location** when you're standing at the rock with a phone. If the phone says it's
+    accurate to worse than 20 m, you're asked before it's saved: wait a minute in the open and try again.
+  - **Click the map** to drop it there (Esc cancels), or **drag** any blue pin to move it.
+  - **Remove pin** takes it off. A pin more than 3 km from everything else at the crag is refused
+    (usually a typo or the wrong crag). Drawn boulders don't get pins: move their outline instead.
+  - Problems on that boulder with no location get estimated ones round the pin, and move with it
+    when it's dragged.
 - **LiDAR suggestions**: a suggestion's popup also has **Add as a listed boulder…**, to turn it
   straight into one of those names.
 - Named outlines show their names on the editor map, so you can see which are drawn and tied.
@@ -689,11 +702,18 @@ problem grades take priority where they overlap), and a problem page's breadcrum
 boulder's name (Dartmoor › Bell Tor › Photo Arête). Offline downloads pick up new or changed
 names as "Update available".
 
-## Importing Map Points (KML) {#map-points}
+## Importing Map Points (KML or a pasted list) {#map-points}
 
 Super admins only. **Areas** page → **Import map points (KML)**. Use it when you have a map of
 named pins for boulders (e.g. a web map exported as **KML**; a KMZ is zipped, so export KML or
 unzip it first). Get the map owner's OK before importing someone else's map.
+
+**Or paste a list** (same page) when someone sends names and positions for one crag as text: pick
+the crag, paste, **Preview**. Each name goes on its own line with its position on the next (blank
+lines are fine), or both on one line (`Eyelid 50.602916, -3.676116`). Positions are read as in the
+boulder editor's **Pin** box (GPS or 8-figure grid references). Lines it can't use are listed under
+"ignored" on the preview. From there it works exactly like a KML folder. For one or two boulders,
+**Pin** in the boulder editor is quicker, and area admins can use it.
 
 - **Folders** are usually crags. Each goes to the area with the same name, or becomes a **new
   unpublished area** (rename it on the preview). A folder called Parking adds **parking spots**
@@ -716,7 +736,8 @@ unzip it first). Get the map owner's OK before importing someone else's map.
 - Pins never draw outlines. Importing the same file again changes nothing.
 
 **In the boulder editor**, located names show as blue labelled pins, and "· pin" in the
-**Not on the map yet** list. Click a pin (or the name) to zoom there and draw its outline. A
+**Not on the map yet** list. Click a pin (or the name) to zoom there and draw its outline; drag a
+pin to move it, or use **Pin** by the name. A
 LiDAR suggestion with a pin on it offers **Add as <name> (pin)**, and **Add all N unmapped as
 boulders** names each shape after the pin on it. An area with nothing drawn yet opens on its pins.
 Pins are admin-only: they never appear on the public site.

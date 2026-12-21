@@ -37,6 +37,7 @@ class Admin::MapPointsControllerTest < ActionDispatch::IntegrationTest
 
     assert_response :success
     assert_select "input[type=file][name=file]"
+    assert_select "textarea[name=text]"
   end
 
   test "preview shows the folders and matches and saves nothing" do
@@ -81,6 +82,22 @@ class Admin::MapPointsControllerTest < ActionDispatch::IntegrationTest
 
     assert_response :success
     assert_select "select[name='targets[f1]'] option[selected][value=skip]"
+  end
+
+  test "a pasted list for one crag previews against that crag and imports" do
+    list = "Owl B\n50.603153,-3.675835\n\nBear hunt 50.602917, -3.676770\n"
+    assert_no_difference -> { Boulder.count } do
+      post admin_map_points_preview_path, params: { text: list, targets: { f0: "area:#{@area.id}" } }
+    end
+    assert_response :success
+    assert_select "select[name='targets[f0]'] option[selected][value='area:#{@area.id}']"
+    assert_includes response.body, "Bear hunt"
+
+    post admin_map_points_path, params: { text: list, targets: { f0: "area:#{@area.id}" },
+                                          choices: { p0: "boulder:#{@owl.id}", p3: "new" } }
+
+    assert_in_delta 50.603153, @owl.reload.location.lat
+    assert_in_delta(-3.676770, @area.boulders.find_by(name: "Bear hunt").location.lon)
   end
 
   test "area admins can't use it" do

@@ -105,6 +105,21 @@ class Area < ApplicationRecord
       { south_west: nil, north_east: nil }
   end
 
+  # Metres from point to the nearest thing already mapped here (an outline, a pin, a located
+  # problem), leaving out one boulder and its problems; nil when nothing else is mapped
+  def metres_to_nearest_mapped(point, except_boulder: nil)
+    sql = Area.sanitize_sql([ <<~SQL, point: point.as_text, area: id, boulder: except_boulder&.id ])
+      WITH pt AS (SELECT ST_GeomFromText(:point, 4326)::geography AS g)
+      SELECT LEAST(
+        (SELECT MIN(ST_Distance(polygon, pt.g)) FROM boulders, pt WHERE area_id = :area AND polygon IS NOT NULL),
+        (SELECT MIN(ST_Distance(location, pt.g)) FROM boulders, pt
+          WHERE area_id = :area AND location IS NOT NULL AND id IS DISTINCT FROM :boulder),
+        (SELECT MIN(ST_Distance(location, pt.g)) FROM problems, pt
+          WHERE area_id = :area AND location IS NOT NULL AND boulder_id IS DISTINCT FROM :boulder))
+    SQL
+    Area.connection.select_value(sql)&.to_f
+  end
+
   # Six-figure OS grid reference for the middle of the area's bounds, or nil before anything
   # is placed.
   def grid_reference
