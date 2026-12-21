@@ -2,11 +2,17 @@
 <% add_breadcrumb @area.name, admin_area_problems_path(area_slug: @area.slug, circuit_id: "first") %>
 <% add_breadcrumb "Parking", admin_area_parking_path(area_slug: @area.slug) %>
 <% add_breadcrumb "Add", nil, class: "active" %>
+<% content_for :head do %>
+  <link href="https://cdn.jsdelivr.net/npm/maplibre-gl@5/dist/maplibre-gl.css" rel="stylesheet">
+  <%= render "shared/maplibre_script" %>
+<% end %>
 <% area_toolbar @area, :parking %>
 
 <h1 class="my-3">Add parking for <%= @area.name %></h1>
 
-<%= form_with url: admin_area_parking_path(area_slug: @area.slug), method: :post, class: "max-w-3xl space-y-6" do %>
+<%= form_with url: admin_area_parking_path(area_slug: @area.slug), method: :post, class: "max-w-4xl space-y-6",
+      data: { controller: "approach-editor", approach_editor_geojson_url_value: geojson_source_url(@area),
+              approach_editor_bounds_value: @area.serialized_bounds.to_json, approach_editor_path_value: @route.path_json || "[]" } do %>
   <div class="bg-white shadow sm:rounded-lg p-6 space-y-4">
     <% if @nearby.any? %>
       <fieldset class="space-y-2">
@@ -27,7 +33,7 @@
   </div>
 
   <div class="bg-white shadow sm:rounded-lg p-6">
-    <%= render "route_fields", route: @route %>
+    <%= render "route_fields", route: @route, area: @area %>
   </div>
 
   <button type="submit" class="btn">Save</button>

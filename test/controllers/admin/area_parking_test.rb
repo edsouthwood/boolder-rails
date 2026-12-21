@@ -130,4 +130,29 @@ class Admin::AreaParkingTest < ActionDispatch::IntegrationTest
     end
     assert_response :unprocessable_entity
   end
+
+  test "an approach path is saved with the parking, and sets the distance" do
+    post admin_area_parking_path(area_slug: "mine"),
+      params: new_spot_params.deep_merge(poi_route: { distance: "", path_json: [ [ -3.705, 50.598 ], [ -3.7, 50.6 ] ].to_json })
+    assert_redirected_to admin_area_parking_path(area_slug: "mine")
+    route = @mine.poi_routes.sole
+    assert_equal 2, route.path.num_points
+    assert_in_delta 418, route.distance, 5
+
+    get admin_area_edit_parking_path(area_slug: "mine", id: route.id)
+    assert_select "input[name='poi_route[path_json]'][value=?]", route.path_json
+    assert_select "[data-controller=approach-editor]"
+
+    patch admin_area_parking_route_path(area_slug: "mine", id: route.id), params: { poi_route: { distance: "250", transport: "walking", path_json: "" } }
+    assert_nil route.reload.path
+    assert_equal 250, route.distance
+  end
+
+  test "a path that goes miles off is refused and shown back" do
+    post admin_area_parking_path(area_slug: "mine"),
+      params: new_spot_params.deep_merge(poi_route: { path_json: [ [ -3.705, 50.598 ], [ -3.0, 50.6 ] ].to_json })
+    assert_response :unprocessable_entity
+    assert_match "5 km", flash[:error]
+    assert_equal 0, @mine.poi_routes.count
+  end
 end

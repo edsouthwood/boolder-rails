@@ -2,7 +2,7 @@
 // Sources and layers live in map_layers.js.
 
 import { Controller } from '@hotwired/stimulus'
-import { addMapLayers, GROUP_SPLIT_ZOOM, parkingPopupHtml } from 'map_layers'
+import { addMapLayers, approachPopupHtml, GROUP_SPLIT_ZOOM, parkingPopupHtml } from 'map_layers'
 
 // Base map style. Keep in sync with MAP_STYLE_URL in offline_download_controller.js,
 // which pre-downloads this style's tiles/glyphs/sprites for offline use.
@@ -274,6 +274,13 @@ export default class extends Controller {
     this.pointerOn('pois')
     this.map.on('click', 'pois', (e) => {
       this.openPopup(e.features[0].geometry.coordinates.slice(), parkingPopupHtml(e.features[0].properties))
+    })
+
+    this.pointerOn('approaches-hit')
+    this.map.on('click', 'approaches-hit', (e) => {
+      // A problem or parking point on top of the line wins
+      if (this.map.queryRenderedFeatures(e.point, { layers: ['problems', 'pois'] }).length) return
+      this.openPopup([e.lngLat.lng, e.lngLat.lat], approachPopupHtml(e.features[0].properties))
     })
 
     // Zoomed out, clicking an area (or a cluster of them) flies to it

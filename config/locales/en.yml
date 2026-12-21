@@ -393,6 +393,8 @@ en:
         popular_problems: Popular problems
         all_problems: See all problems (%{count})
         access: Access
+        approach_caveat: The dashed line on the map is a suggested approach, not a right of way. Respect access and follow signs on the ground.
+        parking_on_map: Parking and approach on the map
         problems_in: Problems in %{area}
         metas:
           title: "%{area}, Dartmoor"

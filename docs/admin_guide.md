@@ -1363,8 +1363,19 @@ Each crag's tool bar has a **Parking** tab: where to park and how far the walk i
 - **A spot shared with a crag you don't look after** can't be renamed or moved by you (a super
   admin can), but you can still change your own crag's distance or remove the spot from your crag.
 - **Remove** takes the spot off this crag only; it stays for any other crag using it.
+- **Suggested approach** (optional): the way to walk from the parking to the crag, drawn on the
+  map under the form. Either **Upload GPX…** (record the walk with a phone app such as OS Maps,
+  Strava or OsmAnd and export GPX; it is thinned to within 3 m) or draw it: **Draw path**, then
+  click the map from the parking end. Click the line to add a point in between, drag a point to
+  move it, click a point to remove it; **Undo last point**, **Reverse** and **Clear path** do what
+  they say. **Place parking** puts a new spot where you click. With a path, the distance is its
+  length. A path must stay within 5 km of the crag's outlines; if it starts more than 300 m from
+  the parking you get a warning (it may be drawn backwards).
+- **Only draw paths open to walkers**: open access land, public footpaths, or with the
+  landowner's OK. The public map shows it as a dashed line, and tapping it says "Not a right of
+  way. Respect access and follow signs on the ground." The crag page says the same.
 
-Walking time is distance ÷ 80 m a minute, rounded to 5 minutes (2 minutes when very close).
+Walking time (from the distance, or the path's length) is distance ÷ 80 m a minute, rounded to 5 minutes (2 minutes when very close).
 
 ### POIs and POI Routes (super admins)
 

@@ -10,7 +10,8 @@
       "offline_caches": ["./app/javascript/offline_caches.js"],
       "offline_reports": ["./app/javascript/offline_reports.js"],
       "map_layers": ["./app/javascript/map_layers.js"],
-      "outline_tracing": ["./app/javascript/outline_tracing.js"]
+      "outline_tracing": ["./app/javascript/outline_tracing.js"],
+      "approach_path": ["./app/javascript/approach_path.js"]
     }
   },
   "exclude": ["node_modules", "vendor", "public", "tmp"]

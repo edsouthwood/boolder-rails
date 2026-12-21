@@ -57,14 +57,23 @@ class MapDataController < ApplicationController
 
   private
 
-  # One point per parking spot serving a published crag. `kind` keeps them off the problem
-  # layers (map_layers.js), and they carry no `name`, `id` or `path`, which offline search
-  # and the report form read off problem features.
+  # One point per parking spot serving a published crag, and a line per suggested approach.
+  # `kind` keeps them off the problem layers (map_layers.js), and they carry no `name`, `id`
+  # or `path`, which offline search and the report form read off problem features.
   def parking_features(factory)
     routes = PoiRoute.joins(:area, :poi).includes(:area, :poi).where(areas: { published: true }).where.not(pois: { location: nil })
     routes = routes.where(area_id: params[:area_id]) if params[:area_id].present?
 
-    routes.group_by(&:poi).map do |poi, poi_routes|
+    approaches = routes.select(&:path).map do |route|
+      factory.feature(route.path, "approach-#{route.id}", {
+        kind: "approach",
+        areaName: route.area.name,
+        minutes: route.distance_in_minutes,
+        transport: route.transport
+      })
+    end
+
+    approaches + routes.group_by(&:poi).map do |poi, poi_routes|
       serves = poi_routes.sort_by(&:distance).map { |route| "#{route.area.name} (#{route.distance_in_minutes} min #{route.bike? ? "by bike" : "walk"})" }
       factory.feature(poi.location, "poi-#{poi.id}", {
         kind: poi.poi_type,

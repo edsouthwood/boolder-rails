@@ -207,7 +207,8 @@ class Area < ApplicationRecord
   # 3: problem pages link "Report a mistake"; the report form is saved too.
   # 5: the area's boulders page is saved too.
   # 6: map-data carries parking points.
-  OFFLINE_FORMAT = 6
+  # 7: map-data carries suggested approach lines.
+  OFFLINE_FORMAT = 7
 
   # Literal (non-interpolated) "latest change + row count" expressions per table.
   OFFLINE_VERSION_LATEST = {

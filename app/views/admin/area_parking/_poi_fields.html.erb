@@ -13,14 +13,14 @@
     <label class="col-span-3 sm:col-span-2 block">
       <span class="block text-sm font-medium text-gray-700">Latitude</span>
       <%= text_field_tag "poi[location_lat]", poi.location&.lat || poi.location_lat, disabled: disabled, autocomplete: "off",
-            data: { action: "paste->coordinates#paste", coordinates_target: "latitude" } %>
+            data: { action: "paste->coordinates#paste input->approach-editor#drawParking", coordinates_target: "latitude", approach_editor_target: "lat" } %>
     </label>
     <label class="col-span-3 sm:col-span-2 block">
       <span class="block text-sm font-medium text-gray-700">Longitude</span>
       <%= text_field_tag "poi[location_lon]", poi.location&.lon || poi.location_lon, disabled: disabled, autocomplete: "off",
-            data: { action: "paste->coordinates#paste", coordinates_target: "longitude" } %>
+            data: { action: "paste->coordinates#paste input->approach-editor#drawParking", coordinates_target: "longitude", approach_editor_target: "lon" } %>
     </label>
-    <p class="col-span-6 sm:col-span-2 text-xs text-gray-500 self-end mb-2">Paste "50.59, -3.71" from a map into either box.</p>
+    <p class="col-span-6 sm:col-span-2 text-xs text-gray-500 self-end mb-2">Paste "50.59, -3.71" into either box, or use <strong>Place parking</strong> on the map below.</p>
   </div>
   <label class="col-span-6 block">
     <span class="block text-sm font-medium text-gray-700">Link <span class="font-normal text-gray-400">(optional, e.g. a Google Maps link to the car park)</span></span>

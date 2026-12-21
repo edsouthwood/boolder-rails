@@ -51,6 +51,8 @@ export const PROBLEM_POINT_FILTER = ['all', ['==', ['geometry-type'], 'Point'], 
 export const PARKING_FILTER = ['all', ['==', ['geometry-type'], 'Point'], ['has', 'kind']]
 // Parking shows from here (the same zoom crag groups split into their crags)
 export const PARKING_MIN_ZOOM = 12
+export const APPROACH_FILTER = ['==', ['get', 'kind'], 'approach']
+export const APPROACH_MIN_ZOOM = 13
 
 function escapeHtml(text) {
   return String(text ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c])
@@ -69,6 +71,17 @@ export function parkingPopupHtml(props) {
   return lines.join("")
 }
 
+// Popup for a suggested approach line. Worded so nobody takes it for a right of way.
+export function approachPopupHtml(props) {
+  const minutes = Number(props.minutes)
+  const how = props.transport === "bike" ? "by bike" : "walk"
+  return [
+    `<div class="font-semibold">Suggested approach${props.areaName ? ` to ${escapeHtml(props.areaName)}` : ""}</div>`,
+    Number.isFinite(minutes) && minutes > 0 ? `<div>About ${minutes} min ${how}</div>` : "",
+    `<div class="text-gray-500 mt-1">Not a right of way. Respect access and follow signs on the ground.</div>`
+  ].join("")
+}
+
 // options: { mapDataSource, areaLabelsSource, contributeSource, contribute, gradeColors }
 export function addMapLayers(map, options) {
   const palette = options.gradeColors
@@ -77,6 +90,33 @@ export function addMapLayers(map, options) {
       type: 'geojson',
       data: options.mapDataSource,
       promoteId: "id"
+    });
+  }
+
+  // SUGGESTED APPROACHES (first, so boulders and problems draw over them)
+  if (options.mapDataSource) {
+    map.addLayer({
+      'id': 'approaches',
+      'type': 'line',
+      'source': 'problems',
+      'minzoom': APPROACH_MIN_ZOOM,
+      'layout': { 'line-cap': 'round', 'line-join': 'round' },
+      'paint': {
+        'line-color': '#33393D',
+        'line-width': ['interpolate', ['linear'], ['zoom'], 13, 2, 18, 4],
+        'line-dasharray': [2, 1.5],
+        'line-opacity': 0.85,
+      },
+      filter: APPROACH_FILTER,
+    });
+    // Wide and invisible, so the line is easy to tap
+    map.addLayer({
+      'id': 'approaches-hit',
+      'type': 'line',
+      'source': 'problems',
+      'minzoom': APPROACH_MIN_ZOOM,
+      'paint': { 'line-color': '#000', 'line-opacity': 0, 'line-width': 16 },
+      filter: APPROACH_FILTER,
     });
   }
 
