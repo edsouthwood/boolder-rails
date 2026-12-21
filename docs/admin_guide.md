@@ -1542,6 +1542,9 @@ Notes:
 - If the credentials are missing or wrong, every send fails — and since emails go out from
   background jobs, the admin UI won't show an error. Failed jobs are visible at `/jobs`
   (admin login) and in `journalctl --user -u boolder-rails`.
+- A mail server that's busy or unreachable for a moment (a 4xx reply, a timeout, a refused
+  connection) doesn't lose the email: `MailDeliveryJob` tries again 4 more times over about
+  ten minutes before it shows as failed. Wrong credentials (a 5xx reply) fail at once.
 - After editing credentials, restart the app: `systemctl --user restart boolder-rails`.
 
 To test on the server: `RAILS_ENV=production bin/rails runner 'ContributeMailer.with(contribution: Contribution.last).acknowledgement_email.deliver_now'`
