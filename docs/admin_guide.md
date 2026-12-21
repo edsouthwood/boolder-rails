@@ -500,6 +500,9 @@ grade chart, offline download and area admins; the group only links them.
   grades and parking, and links to the map zoomed to the whole group. On the crags list the group
   sits in its place by name with its crags under it. Each crag's page says "Part of Bovey Woods"
   and lists the others under **Also in Bovey Woods**. Searching for the group's name finds it.
+- **On the map:** zoomed out, the group shows as one point ("Bovey Woods", sized by all its
+  problems) instead of its crags; from zoom 12 (a few km across) the crags replace it. Tapping
+  the group's point zooms in until its crags appear.
 - **Hidden** until one of its crags is published.
 - **Parking** belongs to each crag, not the group: add it under POIs and Routes for each crag
   (or a **Parking** folder in a map points import), and it shows on the group's page.

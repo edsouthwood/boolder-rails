@@ -2,7 +2,7 @@
 // Sources and layers live in map_layers.js.
 
 import { Controller } from '@hotwired/stimulus'
-import { addMapLayers } from 'map_layers'
+import { addMapLayers, GROUP_SPLIT_ZOOM } from 'map_layers'
 
 // Base map style. Keep in sync with MAP_STYLE_URL in offline_download_controller.js,
 // which pre-downloads this style's tiles/glyphs/sprites for offline use.
@@ -284,7 +284,9 @@ export default class extends Controller {
     const clustersClickable = () => this.map.getZoom() <= 12
     const flyToArea = (e) => {
       const props = e.features[0].properties
-      this.flyToBounds([[props.southWestLon, props.southWestLat], [props.northEastLon, props.northEastLat]])
+      // A crag group flies out far enough to show all its crags (GROUP_SPLIT_ZOOM)
+      const minZoom = props.kind === 'group' ? GROUP_SPLIT_ZOOM : undefined
+      this.flyToBounds([[props.southWestLon, props.southWestLat], [props.northEastLon, props.northEastLat]], minZoom)
     }
     for (const [layer, when] of [['areas', areasClickable], ['areas-circles', areasClickable], ['areas-hulls', areasClickable], ['clusters', clustersClickable]]) {
       this.pointerOn(layer, when)
