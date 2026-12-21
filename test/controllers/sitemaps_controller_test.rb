@@ -22,6 +22,7 @@ class SitemapsControllerTest < ActionDispatch::IntegrationTest
     assert_includes locs, "http://www.example.com/map"
     assert_includes locs, "http://www.example.com/dartmoor/belltor"
     assert_includes locs, "http://www.example.com/dartmoor/belltor/problems"
+    assert_includes locs, "http://www.example.com/dartmoor/belltor/boulders"
     assert_includes locs, "http://www.example.com#{area_problem_path(@area, @shown)}"
     assert_equal locs.uniq, locs, "no address twice"
     assert_match "<lastmod>#{@shown.updated_at.to_date.iso8601}</lastmod>", response.body

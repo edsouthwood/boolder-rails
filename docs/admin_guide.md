@@ -654,6 +654,14 @@ boulder editor.
 A photo counts for a boulder when it has a line for one of the boulder's problems, or the photo
 inbox matched it there by GPS.
 
+**What visitors see:** each area has a public **Browse by boulder** page
+(`/dartmoor/<slug>/boulders`, linked from the area page, the problems list and the boulder name
+in a problem's breadcrumb). It lists the boulders that have public problems, A–Z, with unnamed
+ones last as "Unnamed boulder" and problems on no boulder under "Not on a boulder yet". Opening a
+boulder shows each photo with a line for one of its problems, lines numbered, then its problems
+with no photo. So naming boulders, and putting problems on the right boulder, now shows on the
+public site. The page is saved with offline area downloads.
+
 How problems get a boulder: from an imported list, or when a located problem sits on an outline.
 That happens when the problem gets its location and when the outline is drawn. A boulder set by
 a list is never overwritten by location. (When this went live, existing located problems were

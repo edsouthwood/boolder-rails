@@ -111,6 +111,12 @@ export async function isIntact(state) {
   return !!(style && cachedPage)
 }
 
+// The area's own HTML pages a save keeps (and "Remove" clears): the area page and, from
+// servers that send it, its boulders page.
+export function areaPageUrls(data) {
+  return [data.area_url, data.boulders_url].filter(Boolean)
+}
+
 // Downloads (or re-downloads) an area from its offline-data endpoint and records it.
 // `onProgress(text)` receives status lines. Re-downloading an already saved area is an
 // update: files the new copy no longer needs are removed afterwards, unless another
@@ -135,7 +141,7 @@ export async function downloadArea(dataUrl, onProgress = () => {}) {
     topoCount,
     cachedUrls: data.topo_urls,
     problemUrls: data.problem_urls || [],
-    pageUrls: [data.area_url],
+    pageUrls: areaPageUrls(data),
     // Lets a later save re-download this area's map tiles when the tile snapshot moves on.
     bounds: data.bounds,
     mapKeys,
@@ -291,6 +297,8 @@ class AreaDownloader {
       ...this.parsePageImages(await this.cachePage(appCache, data.area_url)),
       ...this.parsePageImages(await this.cachePage(appCache, "/"))
     ]
+    // The rest of the area's pages (its boulders page); their photos are the topos saved above.
+    for (const url of areaPageUrls(data).slice(1)) await this.cachePage(appCache, url)
     await this.cachePage(appCache, "/downloads")
     // "Report a mistake" from a problem page works offline (queued by offline_reports.js).
     await this.cachePage(appCache, "/reports/new")

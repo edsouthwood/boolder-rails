@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, test } from "bun:test"
-import { formatBytes, isOutdated, legacyUrl, savedAreas, savedState } from "offline_areas"
+import { areaPageUrls, formatBytes, isOutdated, legacyUrl, savedAreas, savedState } from "offline_areas"
 
 beforeEach(() => localStorage.clear())
 
@@ -10,6 +10,19 @@ describe("legacyUrl", () => {
     expect(legacyUrl("/en/dartmoor/bonehill")).toBe("/dartmoor/bonehill")
     expect(legacyUrl("/")).toBe("/en")
     expect(legacyUrl("/en")).toBe("/")
+  })
+})
+
+describe("areaPageUrls", () => {
+  test("keeps the area page and its boulders page", () => {
+    expect(areaPageUrls({ area_url: "/dartmoor/bonehill", boulders_url: "/dartmoor/bonehill/boulders" }))
+      .toEqual(["/dartmoor/bonehill", "/dartmoor/bonehill/boulders"])
+  })
+
+  // A phone can still hold the previous page's script while the server has moved on, or
+  // the other way round: an offline-data reply without boulders_url saves just the area page.
+  test("leaves out a boulders page the server didn't send", () => {
+    expect(areaPageUrls({ area_url: "/dartmoor/bonehill" })).toEqual(["/dartmoor/bonehill"])
   })
 })
 

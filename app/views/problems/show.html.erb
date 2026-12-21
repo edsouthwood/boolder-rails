@@ -45,7 +45,8 @@
               <svg xmlns="http://www.w3.org/2000/svg" class="h-3 w-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7" />
               </svg>
-              <div><%= boulder_name %></div>
+              <%# Opens this boulder on the area's boulders page (hidden boulders aren't listed there) %>
+              <div><%= @problem.boulder.hidden? ? boulder_name : link_to(boulder_name, area_boulders_path(@problem.area, anchor: "boulder-#{@problem.boulder.id}"), class: "hover:text-gray-700") %></div>
             <% end %>
           </div>
           <%# Href and visibility are set by map_return_controller: hidden unless this page

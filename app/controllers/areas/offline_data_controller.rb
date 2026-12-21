@@ -25,6 +25,8 @@ module Areas
         # Compared with the saved copy's version to offer "Update" (see Area.offline_versions).
         version: area.offline_version,
         area_url: area_path(area),
+        # The boulders page too, so browsing by boulder works offline (photos are the topos below).
+        boulders_url: area_boulders_path(area),
         topo_count: topos.count,
         # Relative paths (not _url): absolute URLs bake in scheme/host, which breaks
         # cache matching behind proxies or when the scheme differs (e.g. dev over http).

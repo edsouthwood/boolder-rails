@@ -17,6 +17,7 @@ xml.urlset xmlns: "http://www.sitemaps.org/schemas/sitemap/0.9" do
   areas.each do |area|
     url.(area_url(area), area.updated_at, "weekly", 0.9)
     url.(area_problems_url(area), area.updated_at, "weekly", 0.7)
+    url.(area_boulders_url(area), area.updated_at, "weekly", 0.7)
   end
 
   problems.each do |problem|
