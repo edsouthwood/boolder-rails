@@ -4,11 +4,12 @@ import { insertionIndexOnLine, lengthMetres, parseGpx, simplify, walkingMinutes 
 // Parking tab: place the parking spot and draw the suggested approach to the crag.
 // Path mode: click the map to add a point at the end, click the line to add one in between,
 // drag a point to move it, click a point to remove it. A GPX file fills the path (thinned to
-// within 3 m), ready to tidy. Parking mode: click the map to put the parking there.
+// within 3 m), ready to tidy. Parking mode: click the map to put a new parking spot there.
+// Parking already on the map nearby (Add only) shows as hollow Ps: click one to pick it.
 // The path goes to the server as JSON [[lon, lat], ...] (PoiRoute#path_json=).
 export default class extends Controller {
-  static targets = ['map', 'pathInput', 'summary', 'lat', 'lon', 'distance', 'distanceNote', 'transport', 'modeButton', 'gpxError']
-  static values = { geojsonUrl: String, bounds: Object, path: Array }
+  static targets = ['map', 'pathInput', 'summary', 'lat', 'lon', 'distance', 'distanceNote', 'transport', 'modeButton', 'gpxError', 'parkingChoice']
+  static values = { geojsonUrl: String, bounds: Object, path: Array, nearby: Array }
 
   connect() {
     if (typeof maplibregl === 'undefined') {
@@ -24,6 +25,8 @@ export default class extends Controller {
     const bounds = new maplibregl.LngLatBounds([sw.lng, sw.lat], [ne.lng, ne.lat])
     if (parking) bounds.extend(parking)
     this.coords.forEach(c => bounds.extend(c))
+    this.nearbyValue.forEach(spot => bounds.extend([spot.lon, spot.lat]))
+    this.nearbyMarkers = {}
 
     this.map = new maplibregl.Map({
       container: this.mapTarget,
@@ -57,6 +60,7 @@ export default class extends Controller {
     this.map.on('mouseleave', 'approach-hit', () => { this.map.getCanvas().style.cursor = '' })
 
     this.drawParking()
+    this.drawNearby()
     this.redraw()
   }
 
@@ -83,7 +87,7 @@ export default class extends Controller {
       if (!this.hasLatTarget || this.latTarget.disabled) return
       this.latTarget.value = point[1].toFixed(6)
       this.lonTarget.value = point[0].toFixed(6)
-      this.drawParking()
+      this.choose('')
       return
     }
     const onLine = this.coords.length >= 2 && this.map.queryRenderedFeatures(e.point, { layers: ['approach-hit'] }).length
@@ -111,13 +115,54 @@ export default class extends Controller {
     if (!lngLat) { this.parkingMarker?.remove(); this.parkingMarker = null; return }
     if (!this.parkingMarker) {
       const el = document.createElement('div')
-      el.className = 'flex items-center justify-center w-6 h-6 rounded-full bg-granite text-white text-xs font-bold border-2 border-white shadow'
+      el.classList.add('flex', 'items-center', 'justify-center', 'w-6', 'h-6', 'rounded-full', 'bg-granite', 'text-white', 'text-xs', 'font-bold', 'border-2', 'border-white', 'shadow')
       el.textContent = 'P'
       el.title = 'Parking'
       this.parkingMarker = new maplibregl.Marker({ element: el }).setLngLat(lngLat).addTo(this.map)
     } else {
       this.parkingMarker.setLngLat(lngLat)
     }
+    this.drawNearby()
+  }
+
+  // The picked parking: a nearby spot's id, or '' for a new one (no choice offered: new)
+  chosenParking() {
+    return this.parkingChoiceTargets.find(radio => radio.checked)?.value ?? ''
+  }
+
+  choose(id) {
+    const radio = this.parkingChoiceTargets.find(r => r.value === String(id))
+    if (radio) radio.checked = true
+    this.drawNearby()
+  }
+
+  // Also run when a parking radio button changes
+  drawNearby() {
+    if (!this.map) return
+    const chosen = this.chosenParking()
+    this.nearbyValue.forEach(spot => {
+      let marker = this.nearbyMarkers[spot.id]
+      if (!marker) {
+        const el = document.createElement('button')
+        el.type = 'button'
+        el.textContent = 'P'
+        el.title = `${spot.name}: click to use this parking`
+        // classList only, never className: MapLibre's own marker classes position it
+        el.classList.add('flex', 'items-center', 'justify-center', 'w-6', 'h-6', 'rounded-full', 'text-xs', 'font-bold', 'border-2', 'shadow', 'cursor-pointer')
+        el.addEventListener('click', (e) => { e.stopPropagation(); this.choose(spot.id) })
+        const popup = new maplibregl.Popup({ offset: 14, closeButton: false }).setText(spot.name)
+        marker = this.nearbyMarkers[spot.id] = new maplibregl.Marker({ element: el }).setLngLat([spot.lon, spot.lat]).setPopup(popup).addTo(this.map)
+        el.addEventListener('mouseenter', () => popup.setLngLat([spot.lon, spot.lat]).addTo(this.map))
+        el.addEventListener('mouseleave', () => popup.remove())
+      }
+      const picked = String(spot.id) === chosen
+      const on = ['bg-granite', 'text-white', 'border-white', 'ring-2', 'ring-amber-400']
+      const off = ['bg-white', 'text-granite', 'border-granite']
+      marker.getElement().classList.remove(...(picked ? off : on))
+      marker.getElement().classList.add(...(picked ? on : off))
+    })
+    // The new-spot marker only means something while "a new parking spot" is picked
+    this.parkingMarker?.getElement().classList.toggle('hidden', chosen !== '')
   }
 
   // --- path ---

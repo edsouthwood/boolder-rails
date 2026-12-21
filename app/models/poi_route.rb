@@ -16,6 +16,7 @@ class PoiRoute < ApplicationRecord
   FAR_START_METRES = 300
 
   before_validation :distance_from_path
+  before_validation :distance_as_the_crow_flies, if: -> { distance.blank? }
   validate :path_is_sensible
 
   validates :transport, inclusion: { in: TRANSPORT_VALUES }
@@ -73,6 +74,21 @@ class PoiRoute < ApplicationRecord
 
   def distance_from_path
     self.distance = path.length.round if path
+  end
+
+  # No distance typed and no path: the straight line from the parking to the nearest boulder
+  # outline (or the crag's middle, with none drawn yet). Short of the real walk, but close
+  # enough for the rounded walking time; drawing a path replaces it.
+  def distance_as_the_crow_flies
+    return unless area && poi&.location
+
+    point = PoiRoute.sanitize_sql([ "ST_GeogFromText(?)", poi.location.as_text ])
+    nearest = area.boulders.where.not(polygon: nil).minimum(Arel.sql("ST_Distance(polygon, #{point})"))
+    nearest ||= begin
+      sw, ne = area.bounds.values_at(:south_west, :north_east)
+      poi.location.distance(FACTORY.point((sw.lon + ne.lon) / 2, (sw.lat + ne.lat) / 2)) if sw && ne
+    end
+    self.distance = [ nearest.to_f.round, 1 ].max if nearest
   end
 
   def path_is_sensible

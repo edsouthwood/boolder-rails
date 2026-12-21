@@ -1,9 +1,10 @@
 <%# locals: (route:, area:) -%>
 <div class="grid grid-cols-6 gap-4">
   <label class="col-span-3 block">
-    <span class="block text-sm font-medium text-gray-700">Distance to the crag (metres)</span>
-    <%= number_field_tag "poi_route[distance]", route.distance, min: 1, step: 1, required: true,
+    <span class="block text-sm font-medium text-gray-700">Distance to the crag (metres) <span class="font-normal text-gray-400">(optional)</span></span>
+    <%= number_field_tag "poi_route[distance]", route.distance, min: 1, step: 1,
           data: { approach_editor_target: "distance" } %>
+    <span class="block text-xs text-gray-500">Not sure? Leave it blank and it's measured in a straight line to the nearest boulder.</span>
     <span class="hidden text-xs text-gray-500" data-approach-editor-target="distanceNote">Worked out from the path.</span>
   </label>
   <label class="col-span-3 block">
