@@ -23,7 +23,8 @@
         window.location = `/admin/redirects/new?problem_id=${event.detail.id}`
       });
       window.addEventListener('gotoarea', function(event) {
-        window.location = `/admin/redirects/new?area_id=${event.detail.id}`
+        // A crag group has no admin page of its own: open its public page
+        window.location = event.detail.kind === 'group' ? event.detail.path : `/admin/redirects/new?area_id=${event.detail.id}`
       });
     <% end %>
   </head>

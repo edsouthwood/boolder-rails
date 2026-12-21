@@ -26,7 +26,7 @@ class Area < ApplicationRecord
 
   validates :tags, array: { inclusion: { in: %w[popular beginner_friendly family_friendly dry_fast sheltered sensitive_access remote] } }
   validates :slug, presence: true
-
+  validate :slug_not_used_by_a_group, if: :will_save_change_to_slug?
 
   # Cache key for things built from the area's problems (grade chart, level squares): adding,
   # placing or hiding a problem or boulder doesn't touch the area itself
@@ -90,7 +90,8 @@ class Area < ApplicationRecord
   # A slug for a new area that doesn't clash with an existing one ("new-crag", "new-crag-2", …).
   def self.unique_slug_for(name)
     base = name.to_s.parameterize.presence || "area"
-    taken = where("LOWER(slug) LIKE ?", "#{sanitize_sql_like(base.downcase)}%").pluck(:slug).map(&:downcase)
+    pattern = "#{sanitize_sql_like(base.downcase)}%"
+    taken = (where("LOWER(slug) LIKE ?", pattern).pluck(:slug) + Cluster.where("slug LIKE ?", pattern).pluck(:slug)).map(&:downcase)
     return base unless taken.include?(base)
 
     (2..).each { |n| return "#{base}-#{n}" unless taken.include?("#{base}-#{n}") }
@@ -147,7 +148,14 @@ class Area < ApplicationRecord
     circuits.sort_by(&:average_grade)
   end
 
-  def nearby_areas(limit: 3)
+  # Other published crags in the same group, by name
+  def group_siblings
+    return [] unless cluster
+
+    cluster.published_areas.reject { |a| a.id == id }
+  end
+
+  def nearby_areas(limit: 3, except: [])
     sw = bounds[:south_west]
     ne = bounds[:north_east]
     return [] unless sw && ne
@@ -156,7 +164,7 @@ class Area < ApplicationRecord
     center_lat = (sw.lat + ne.lat) / 2.0
 
     Area.published
-      .where.not(id: id)
+      .where.not(id: [ id, *except.map(&:id) ])
       .joins(:boulders)
       .merge(Boulder.placed)
       .group("areas.id")
@@ -220,6 +228,10 @@ class Area < ApplicationRecord
   end
 
   private
+
+  def slug_not_used_by_a_group
+    errors.add(:slug, "is already a crag group's address") if slug.present? && Cluster.where(slug: slug.downcase).exists?
+  end
 
   # Pre-built, fully-literal extent expressions keyed by column. Kept as literals
   # (no interpolation) so the column name can never carry untrusted input into SQL.

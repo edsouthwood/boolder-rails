@@ -4,7 +4,11 @@
                   name: @area.name, description: @area.description_en.to_s.truncate(200),
                   url: area_url(@area), sport: "Bouldering",
                   address: { "@type": "PostalAddress", addressRegion: "Devon", addressCountry: "GB" }) %>
-  <%= breadcrumb_json_ld([ "Dartmoor", areas_url ], [ @area.name, area_url(@area) ]) %>
+  <% if @area.cluster %>
+    <%= breadcrumb_json_ld([ "Dartmoor", areas_url ], [ @area.cluster.name, cluster_url(@area.cluster) ], [ @area.name, area_url(@area) ]) %>
+  <% else %>
+    <%= breadcrumb_json_ld([ "Dartmoor", areas_url ], [ @area.name, area_url(@area) ]) %>
+  <% end %>
 <% end %>
 <% set_meta_tags description: t("views.areas.show.metas.description", area: @area.name) %>
 <% set_meta_tags canonical: area_url(@area) %>
@@ -14,9 +18,13 @@
 <% end %>
 
 <div class="max-w-7xl mx-auto pt-5 mt-1 px-4 sm:px-6 lg:px-8 bg-ground hidden sm:block mb-4">
-  <%= link_to areas_path, class: "text-sm font-medium text-gray-500 hover:text-gray-700 flex items-center space-x-1" do %>
-    <div>Dartmoor</div>
-  <% end %>
+  <div class="text-sm font-medium text-gray-500 flex items-center space-x-1">
+    <%= link_to "Dartmoor", areas_path, class: "hover:text-gray-700" %>
+    <% if @area.cluster %>
+      <span aria-hidden="true">/</span>
+      <%= link_to @area.cluster.name, cluster_path(@area.cluster), class: "hover:text-gray-700" %>
+    <% end %>
+  </div>
 </div>
 
 <div class="max-w-7xl mx-auto sm:px-6 lg:px-8">
@@ -29,6 +37,11 @@
           <h1 class="text-4xl sm:text-4xl font-bold text-white uppercase px-4" style="text-shadow: 0px 0px 20px rgba(0,0,0,0.8)"><%= @area.name %></h1>
         </div>
       </div>
+      <% if @area.cluster %>
+        <p class="px-4 sm:px-0 mt-3 text-sm text-gray-600">
+          Part of <%= link_to @area.cluster.name, cluster_path(@area.cluster), class: "font-medium text-granite hover:underline" %>
+        </p>
+      <% end %>
     </div>
   </div>
 </div>
@@ -165,6 +178,19 @@
               <% end %>
             </div>
           </div>
+
+          <% if @group_siblings.any? %>
+            <div>
+              <h2 class="text-2xl font-bold mt-8 mb-4 pt-4 px-4 sm:px-0">Also in <%= link_to @area.cluster.name, cluster_path(@area.cluster), class: "hover:underline" %></h2>
+              <div class="flex flex-nowrap overflow-x-auto space-x-2 px-4 sm:px-0 pb-2">
+                <% @group_siblings.each do |area| %>
+                  <%= link_to area_path(area) do %>
+                    <%= render 'shared/area_card', area: area %>
+                  <% end %>
+                <% end %>
+              </div>
+            </div>
+          <% end %>
 
           <% if @nearby_areas.any? %>
             <div>

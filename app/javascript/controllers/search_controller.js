@@ -223,6 +223,8 @@ export default class extends Controller {
         id: item.id,
         name: item.name,
         path: item.path,
+        kind: item.kind,
+        min_zoom: item.min_zoom,
         south_west_lat: item.bounds.south_west.lat,
         south_west_lon: item.bounds.south_west.lng,
         north_east_lat: item.bounds.north_east.lat,

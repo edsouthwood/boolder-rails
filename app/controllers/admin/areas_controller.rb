@@ -67,9 +67,11 @@ class Admin::AreasController < Admin::BaseController
 
   private
 
+  # Only super admins put a crag in a group: a group spans crags other area admins look after
   def area_params
-    params.require(:area).
-      permit(:name, :slug, :published, :priority, :short_name, :description_en, :warning_en, tags: [])
+    permitted = [ :name, :slug, :published, :priority, :short_name, :description_en, :warning_en, tags: [] ]
+    permitted.unshift(:cluster_id) if current_admin_user.super_admin?
+    params.require(:area).permit(*permitted)
   end
 
   def set_area

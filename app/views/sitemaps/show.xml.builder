@@ -20,6 +20,10 @@ xml.urlset xmlns: "http://www.sitemaps.org/schemas/sitemap/0.9" do
     url.(area_boulders_url(area), area.updated_at, "weekly", 0.7)
   end
 
+  groups.each do |group|
+    url.(cluster_url(group), group.updated_at, "weekly", 0.8)
+  end
+
   problems.each do |problem|
     url.(area_problem_url(problem.area, problem), problem.updated_at, "monthly", 0.6)
   end

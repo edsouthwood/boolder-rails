@@ -5,10 +5,11 @@ class SearchController < ApplicationController
     show_unpublished = params[:show_unpublished].present? && admin_session?
 
     area_results = perform_area_search(query)
+    group_results = perform_group_search(query)
 
     problem_results = perform_problem_search(query, show_unpublished)
 
-    render json: format_results(area_results, problem_results)
+    render json: format_group_results(group_results) + format_results(area_results, problem_results)
   end
 
   private
@@ -19,6 +20,21 @@ class SearchController < ApplicationController
 
     trigram_low_results = Area.published.trigram_search_low_threshold(query).includes(:boulders).limit(3).to_a
     trigram_low_results
+  end
+
+  # Crag groups (Bovey Woods) with a published crag, by name: there are only a few
+  def perform_group_search(query)
+    return [] if query.blank?
+
+    Cluster.visible.where("name ILIKE ?", "%#{Cluster.sanitize_sql_like(query.strip)}%").order(:name).limit(3).to_a
+  end
+
+  # Shaped like an area result, so the map flies to the group and other pages open it
+  def format_group_results(groups)
+    groups.filter_map do |group|
+      bounds = group.serialized_bounds or next
+      { id: "group-#{group.id}", name: group.name, bounds: bounds, path: cluster_path(group), type: "Area", kind: "group", min_zoom: 12 }
+    end
   end
 
   def perform_problem_search(query, show_unpublished)

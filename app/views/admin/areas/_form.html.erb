@@ -26,6 +26,15 @@
 </div>
 <div class="col-span-6 sm:col-span-4"></div>
 
+<% if current_admin_user.super_admin? %>
+  <div class="col-span-6 sm:col-span-4">
+    <%= form.label :cluster_id, "Crag group" %>
+    <%= form.collection_select :cluster_id, Cluster.order(:name), :id, :name, include_blank: "None" %>
+    <p class="mt-1 text-xs text-gray-500">Shows this crag with others under one name, e.g. Bovey Woods. <%= link_to "Manage crag groups", admin_clusters_path, class: "text-granite hover:underline" %></p>
+  </div>
+  <div class="col-span-6 sm:col-span-2"></div>
+<% end %>
+
 <div class="col-span-6 sm:col-span-4">
   <%= form.label :tags, 'Tags' %>
   <%= form.select :tags,

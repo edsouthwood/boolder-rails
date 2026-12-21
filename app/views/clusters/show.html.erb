@@ -1,0 +1,70 @@
+<% set_meta_tags title: "#{@cluster.name} bouldering" %>
+<% set_meta_tags description: (@cluster.description.presence&.truncate(160) || "Bouldering at #{@areas.map(&:name).to_sentence}: crags, problems and parking.") %>
+<% set_meta_tags canonical: cluster_url(@cluster) %>
+<% content_for :json_ld do %>
+  <%= breadcrumb_json_ld([ "Dartmoor", areas_url ], [ @cluster.name, cluster_url(@cluster) ]) %>
+<% end %>
+
+<div class="max-w-7xl mx-auto pt-5 mt-1 px-4 sm:px-6 lg:px-8 bg-ground hidden sm:block">
+  <%= link_to areas_path, class: "text-sm font-medium text-gray-500 hover:text-gray-700 flex items-center space-x-1" do %>
+    <div>Dartmoor</div>
+  <% end %>
+</div>
+
+<div class="max-w-7xl mx-auto sm:px-6 lg:px-8 mb-8">
+  <div class="lg:grid lg:grid-cols-2 lg:gap-16">
+    <div class="col-span-1">
+      <div class="px-4 sm:px-0">
+        <h1 class="text-3xl font-bold mt-6 sm:mt-4"><%= @cluster.name %></h1>
+        <p class="mt-1 text-gray-500"><%= pluralize(@areas.size, "crag") %>, each with its own parking</p>
+
+        <% if @cluster.description.present? %>
+          <div class="mt-4 text-gray-700 space-y-2"><%= simple_format(h(@cluster.description)) %></div>
+        <% end %>
+
+        <%= link_to map_path(@cluster) do %>
+          <div class="flex items-center space-x-2 text-granite mt-6">
+            <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"/>
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"/>
+            </svg>
+            <div>See all <%= @areas.size %> crags and their parking on the map</div>
+          </div>
+        <% end %>
+      </div>
+
+      <ul role="list" class="mt-6 space-y-4">
+        <% @areas.each do |area| %>
+          <li class="bg-white shadow sm:rounded-lg overflow-hidden">
+            <%= link_to area_path(area), class: "flex hover:bg-gray-50" do %>
+              <div class="w-28 sm:w-36 shrink-0 bg-gray-200 bg-no-repeat bg-cover bg-center" style="background-image: url(<%= cdn_image_url(area.cover.variant(:thumb)) if area.cover.persisted? %>);"></div>
+              <div class="flex-1 min-w-0 px-4 py-3">
+                <div class="flex justify-between items-baseline gap-2">
+                  <h2 class="text-lg font-semibold text-gray-900"><%= area.name %></h2>
+                  <span class="text-sm text-gray-500 shrink-0"><%= t("views.areas.show.problems_count", count: area.problems.shown.with_location.count) %></span>
+                </div>
+                <div class="mt-1 -ml-1"><%= render "shared/area_levels", area: area %></div>
+              </div>
+            <% end %>
+            <% if (routes = area.poi_routes.includes(:poi).order(:distance).to_a).any? %>
+              <ul class="border-t border-gray-100 px-4 py-2 text-sm text-gray-700 space-y-1">
+                <% routes.each do |poi_route| %>
+                  <li class="flex items-center gap-2">
+                    <span><%= render "svg/#{poi_route.poi.poi_type}", width: "18" %></span>
+                    <% if poi_route.poi.google_url.present? %>
+                      <%= link_to poi_route.poi.short_name.presence || poi_route.poi.name, poi_route.poi.google_url, target: "_blank", rel: "noopener", class: "hover:underline" %>
+                    <% else %>
+                      <span><%= poi_route.poi.short_name.presence || poi_route.poi.name %></span>
+                    <% end %>
+                    <span class="text-gray-400"><%= poi_route.walking? ? "walk" : "ride" %> <%= poi_route.distance_in_minutes %> min</span>
+                    <%= render "shared/grid_reference", reference: poi_route.poi.grid_reference, class: "ml-auto" %>
+                  </li>
+                <% end %>
+              </ul>
+            <% end %>
+          </li>
+        <% end %>
+      </ul>
+    </div>
+  </div>
+</div>
