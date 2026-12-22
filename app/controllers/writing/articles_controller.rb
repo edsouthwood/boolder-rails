@@ -29,6 +29,7 @@ class Writing::ArticlesController < Writing::BaseController
     if params[:rights].blank?
       redirect_to writing_path(@article.token), flash: { error: "Tick the box about your words and photos before you send it." }
     elsif @article.submit!
+      ArticleMailer.with(article: @article).submitted_email.deliver_later
       redirect_to writing_path(@article.token), flash: { notice: "Sent. Thank you!" }
     elsif @article.draft?
       redirect_to writing_path(@article.token, anchor: "send"), flash: { error: "Not quite ready: see the list above the Send button." }

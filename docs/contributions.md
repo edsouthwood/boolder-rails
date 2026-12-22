@@ -55,6 +55,8 @@ A super admin invites a writer (Admin → Articles), which makes a private link.
 - **The link is the key:** the token is looked up on every request, so switching a link off or
   replacing it works at once. Its pages are `no-store` and `noindex`, skip the service worker,
   and are kept out of Bugsnag and the audit log. Don't log or email it to anyone but the writer.
+- **Publishing** (`Article#publish!`) needs a sent-in article with nothing missing, and sets the
+  slug for good. Sending back and unpublishing both make it a draft, which the link can change.
 - **No captcha here:** invisible_captcha's timestamp works once, which would break boxes that
   save themselves. The link does that job, with a rate limit on saves.
 - **Only a draft can be changed by the writer.** Once it's sent in, what was reviewed is what

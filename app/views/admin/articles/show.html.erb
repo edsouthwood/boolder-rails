@@ -9,6 +9,40 @@
 </div>
 
 <div class="mt-4 max-w-3xl space-y-6">
+  <% if @article.submitted? %>
+    <section class="space-y-4 rounded-md bg-amber-50 p-4 text-sm shadow ring-1 ring-amber-200">
+      <h3 class="font-semibold text-gray-900">Ready to review</h3>
+      <p>Read the <%= link_to "preview", writing_preview_path(@article.token), target: "_blank", class: "underline" %>, and check:</p>
+      <ul class="list-disc space-y-1 pl-5 text-gray-700">
+        <li><strong>Photos:</strong> do they look like the writer's own, or credited? Would anyone in them mind?</li>
+        <li><strong>Access:</strong> does it send people to a crag with nesting birds, a sensitive landowner or fragile ground?</li>
+        <li><strong>People:</strong> is it kind about climbers, first ascents and grades?</li>
+      </ul>
+      <% if @article.missing_parts.none? %>
+        <%= button_to "Publish", publish_admin_article_path(@article), class: "rounded-md bg-granite px-4 py-2 font-medium text-white hover:bg-granite-dark",
+              form: { data: { turbo_confirm: "Put this article on the site?" } } %>
+      <% else %>
+        <p class="text-red-700">It can't be published until the list under "The article" is done: edit it yourself, or send it back.</p>
+      <% end %>
+      <%= form_with url: send_back_admin_article_path(@article), builder: ActionView::Helpers::FormBuilder, class: "space-y-2 border-t border-amber-200 pt-4" do %>
+        <label for="moderator_note" class="font-medium">Or send it back with a note</label>
+        <%= text_area_tag :moderator_note, nil, rows: 3, required: true, class: "block w-full rounded-md border-gray-300 text-sm" %>
+        <button class="<%= button %>">Send back</button>
+      <% end %>
+    </section>
+  <% elsif @article.published? %>
+    <section class="space-y-3 rounded-md bg-white p-4 text-sm shadow">
+      <h3 class="font-semibold text-gray-900">On the site</h3>
+      <p><%= link_to article_url(@article.slug), article_path(@article.slug), target: "_blank", class: "underline" %></p>
+      <% if (gone = @article.entries.reject(&:public?).size) > 0 %>
+        <p class="rounded bg-red-50 p-2 text-red-700">
+          <%= pluralize(gone, "problem") %> on the list <%= gone == 1 ? "is" : "are" %> no longer public, so readers see only <%= @article.entries.size - gone %>. Check the title and text still make sense.
+        </p>
+      <% end %>
+      <%= button_to "Take off the site", unpublish_admin_article_path(@article), class: button, form: { data: { turbo_confirm: "Take this article off the site? It becomes a draft again." } } %>
+    </section>
+  <% end %>
+
   <section class="space-y-3 rounded-md bg-white p-4 text-sm shadow">
     <h3 class="font-semibold text-gray-900">Private writing link</h3>
     <% if @article.link_enabled? %>

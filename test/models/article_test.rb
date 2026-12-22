@@ -73,4 +73,39 @@ class ArticleTest < ActiveSupport::TestCase
     assert_no_match(/#{article.token}|Something new/, changes.to_json)
     assert_includes changes.last.keys, "state"
   end
+
+  test "publishing needs an article that was sent in, and fixes its address" do
+    article = make_article
+    assert_not article.publish!(reviewed_by: "ed"), "a draft"
+    article.submit!
+    assert article.publish!(reviewed_by: "ed")
+    assert_equal "best-sandbags", article.slug
+    first_published = article.published_at
+
+    article.unpublish!(reviewed_by: "ed")
+    assert_predicate article, :draft?
+    article.update!(title: "Renamed")
+    article.submit!
+    article.publish!(reviewed_by: "ed")
+    assert_equal "best-sandbags", article.slug
+    assert_equal first_published, article.published_at
+  end
+
+  test "an article isn't published with a problem that has gone" do
+    article = make_article
+    article.submit!
+    article.entries.first.problem.update!(hidden: true)
+    article.entries.reset
+    assert_not article.publish!(reviewed_by: "ed")
+  end
+
+  test "addresses don't clash with each other or the fixed article pages" do
+    slugs = [ "Best sandbags", "Best sandbags", "Beginner’s guide", "Dartmoor's best", "???" ].map do |title|
+      article = make_article(title: title)
+      article.submit!
+      article.publish!(reviewed_by: "ed")
+      article.slug
+    end
+    assert_equal %w[best-sandbags best-sandbags-2 beginners-guide-2 dartmoors-best article], slugs
+  end
 end

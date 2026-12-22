@@ -1,0 +1,5 @@
+<p>Hello <%= @article.writer_name %>,</p>
+<p>"<%= @article.display_title %>" is on the site. Thank you for writing it.</p>
+<p><%= article_url(@article.slug) %></p>
+<p>If you'd like something changed or taken down, message whoever invited you.</p>
+<p><%= t("contribute_mailer.signoff") %></p>

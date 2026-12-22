@@ -1,4 +1,4 @@
-# Guest articles: invite a writer, share their private link, switch it off. Super admins only:
+# Guest articles: invite a writer, share their private link, review what they send and publish it. Super admins only:
 # an article can list problems from any crag.
 class Admin::ArticlesController < Admin::BaseController
   before_action :require_super_admin
@@ -23,6 +23,32 @@ class Admin::ArticlesController < Admin::BaseController
   end
 
   def show
+  end
+
+  def publish
+    if @article.publish!(reviewed_by: current_admin_user.username)
+      ArticleMailer.with(article: @article).published_email.deliver_later
+      redirect_to admin_article_path(@article), flash: { notice: "Published. #{helpers.link_to("See it on the site", article_path(@article.slug), class: "underline")}" }
+    else
+      redirect_to admin_article_path(@article), flash: { error: "Not published: it has to be sent in, with nothing left to do." }
+    end
+  end
+
+  def send_back
+    note = params[:moderator_note].to_s.strip
+    return redirect_to(admin_article_path(@article), flash: { error: "Write a note saying what to change." }) if note.blank?
+
+    if @article.send_back!(reviewed_by: current_admin_user.username, note: note)
+      ArticleMailer.with(article: @article).sent_back_email.deliver_later
+      redirect_to admin_article_path(@article), flash: { notice: @article.writer_email ? "Sent back, and emailed to them." : "Sent back. We have no email address for them, so tell them yourself." }
+    else
+      redirect_to admin_article_path(@article), flash: { error: "It isn't waiting for review." }
+    end
+  end
+
+  def unpublish
+    @article.unpublish!(reviewed_by: current_admin_user.username)
+    redirect_to admin_article_path(@article), flash: { notice: "Taken off the site. It's a draft again, so the writer's link can change it: switch the link off if you don't want that." }
   end
 
   def switch_link

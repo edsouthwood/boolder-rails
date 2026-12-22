@@ -8,6 +8,9 @@
     <nav class="flex flex-wrap -mx-3" aria-label="Footer">
       <% link_class = "flex items-center min-h-[44px] px-3 text-on-dark hover:text-white hover:underline" %>
       <a href="<%= about_path %>" class="<%= link_class %>"><%= t('views.layout.footer.about') %></a>
+      <% if Article.published.exists? %>
+        <a href="<%= articles_path %>" class="<%= link_class %>">Articles</a>
+      <% end %>
       <a href="<%= contribute_path %>" class="<%= link_class %>"><%= t('views.layout.footer.contribute') %></a>
       <a href="<%= downloads_path %>" class="<%= link_class %>">Offline downloads</a>
       <a href="<%= support_path %>" class="<%= link_class %>"><%= t('views.layout.footer.support') %></a>

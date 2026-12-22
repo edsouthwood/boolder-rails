@@ -31,6 +31,7 @@
       <li><a href="#circuits" class="hover:underline">Circuits</a></li>
       <li><a href="#pois" class="hover:underline">POIs and Routes</a></li>
       <li><a href="#contributions" class="hover:underline">Contributions</a></li>
+      <li><a href="#guest-articles" class="hover:underline">Guest Articles</a></li>
       <li><a href="#offline-use" class="hover:underline">Offline Use (Map &amp; Photos)</a></li>
       <li><a href="#stats" class="hover:underline">Stats</a></li>
       <li><a href="#search-engines" class="hover:underline">Search engines</a></li>
@@ -871,6 +872,26 @@ rails import:problems FOLDER=/path/to/haytor</pre>
     </section>
 
     <%# Offline Use %>
+    <section id="guest-articles">
+      <%= render "admin/docs/section_header", title: "Guest Articles" %>
+      <div class="prose-content text-sm text-gray-700 space-y-4">
+        <p>List articles by guests, like "Dartmoor's best sandbags". Super admins only: <strong>Articles (N)</strong> in the admin menu, where N is how many are waiting for review.</p>
+        <ol class="list-decimal list-inside space-y-1">
+          <li><strong>Invite a writer</strong> makes a private link. Nothing is emailed: copy it and send it yourself. They need no login</li>
+          <li><strong>They write it</strong> by filling in a template and picking 3 to 20 problems from the site. It saves as they type, on any device</li>
+          <li><strong>They send it in</strong>, which locks it for them. Staff get an email</li>
+          <li><strong>You review it:</strong> read the preview and checklist, then <strong>Publish</strong>, or <strong>Send back</strong> with a note. <strong>Edit</strong> works whatever state it's in. They're emailed if they gave an address</li>
+        </ol>
+        <ul class="list-disc list-inside space-y-1">
+          <li><strong>The link is the key:</strong> anyone who has it can edit the draft. <strong>Switch off</strong> stops it at once; <strong>Replace</strong> makes a new one and ends the old one</li>
+          <li><strong>After publishing</strong> the writer's link can't change anything, and your edits are public straight away. <strong>Take off the site</strong> makes it a draft again, which the link can change, so switch the link off too if you don't want that. To put it back, open Edit, send it in, then publish</li>
+          <li><strong>The address</strong> is set from the title when first published, then stays</li>
+          <li><strong>Hidden or deleted problems</strong> drop out for readers, and the article's admin page warns you ("Top three" might now show two)</li>
+          <li><strong>Where they appear:</strong> <code>/articles</code>, the footer, a home page card and the sitemap, all only once one is published</li>
+        </ul>
+      </div>
+    </section>
+
     <section id="offline-use">
       <%= render "admin/docs/section_header", title: "Offline Use (Map & Photos)" %>
       <div class="prose-content text-sm text-gray-700 space-y-4">

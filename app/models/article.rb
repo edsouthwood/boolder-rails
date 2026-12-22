@@ -16,6 +16,8 @@ class Article < ApplicationRecord
   # What the writer may change through their link
   WRITER_FIELDS = LIMITS.keys.freeze
   ENTRIES = (3..20)
+  # Addresses under /articles that belong to other pages
+  RESERVED_SLUGS = %w[beginners-guide top-areas].freeze
 
   STATES.each do |name|
     scope name, -> { where(state: name) }
@@ -65,10 +67,50 @@ class Article < ApplicationRecord
     end
   end
 
+  # What was sent in goes public. The address is set the first time, then stays. False if it
+  # isn't waiting for review, or isn't finished (a problem may have gone since).
+  def publish!(reviewed_by:)
+    with_lock do
+      next false unless submitted? && missing_parts.empty?
+
+      update!(state: "published", slug: slug || unused_slug, published_at: published_at || Time.current,
+              reviewed_by: reviewed_by, moderator_note: nil)
+    end
+  end
+
+  # Back to the writer as a draft, with a note
+  def send_back!(reviewed_by:, note:)
+    with_lock { submitted? && update!(state: "draft", reviewed_by: reviewed_by, moderator_note: note) }
+  end
+
+  # Off the site, as a draft again
+  def unpublish!(reviewed_by:)
+    with_lock { published? && update!(state: "draft", reviewed_by: reviewed_by) }
+  end
+
+  # The picture for lists and shared links: the cover, else the first of the writer's
+  # photos, else the first problem's topo. Nil if there's none.
+  def main_photo
+    return cover.variant(:large) if cover.attached?
+
+    own = public_entries.find { |entry| entry.photo.attached? }
+    return own.photo.variant(:large) if own
+
+    public_entries.lazy.filter_map { |entry| entry.problem.lines.published.first }.first&.topo&.display_photo
+  end
+
   # A new address for the writer; the old one stops working
   def replace_link!
     self.link_disabled_at = nil
     self.token = self.class.generate_unique_secure_token(length: 36)
     save!
+  end
+
+  private
+
+  def unused_slug
+    base = title.delete("'’").parameterize.presence || "article"
+    candidates = [ base ].chain((2..).lazy.map { |n| "#{base}-#{n}" })
+    candidates.find { |slug| RESERVED_SLUGS.exclude?(slug) && !Article.exists?(slug: slug) }
   end
 end
