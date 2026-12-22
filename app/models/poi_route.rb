@@ -18,6 +18,7 @@ class PoiRoute < ApplicationRecord
   before_validation :distance_from_path
   before_validation :distance_as_the_crow_flies, if: -> { distance.blank? }
   validate :path_is_sensible
+  validates :path, in_great_britain: true
 
   validates :transport, inclusion: { in: TRANSPORT_VALUES }
   validates :distance, numericality: { only_integer: true, greater_than: 0, less_than: 50_000 }

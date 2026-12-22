@@ -90,6 +90,7 @@ class Contribution < ApplicationRecord
   validates :area_name, length: { maximum: 200 }
   validates :contributor_email, format: { with: URI::MailTo::EMAIL_REGEXP }, allow_blank: true
   validate :must_have_some_content
+  validates :location, in_great_britain: true
   validate :existing_topo_in_problem_area
   validate :merge_topo_in_problem_area
   validate :attachments_are_reasonable_images

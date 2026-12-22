@@ -68,6 +68,18 @@ class MapPointsImportTest < ActiveSupport::TestCase
     assert_match "100 m square", parsed.skipped.second.reason
   end
 
+  test "skips positions outside Great Britain, in a list or a KML file" do
+    parsed = MapPointsImport.parse("Lost 23.3, 11.4\nFound 50.6, -3.9\n")
+    assert_equal [ "Found" ], parsed.folders.sole.points.map(&:name)
+    assert_match "outside Great Britain", parsed.skipped.sole.reason
+
+    kml = MapPointsImport.parse(<<~KML)
+      <kml><Document><Placemark><name>Sign dropped</name><Point><coordinates>3.9,50.6</coordinates></Point></Placemark></Document></kml>
+    KML
+    assert_empty kml.folders
+    assert_match "outside Great Britain", kml.skipped.sole.reason
+  end
+
   test "expands short forms and compares names without The or a generic ending" do
     assert_equal "Waller Tower", MapPointsImport.expand("Waller Twr")
     assert_equal "Mini Boulder", MapPointsImport.expand("Mini B?")

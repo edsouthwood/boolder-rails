@@ -45,7 +45,7 @@
                   <span class="text-sm text-gray-500"><%= area.problems.with_location.count %></span>
                 </td>
                 <td class="px-6 py-2 whitespace-nowrap w-3/12 text-sm">
-                  <% counts = area_tool_counts(area, boulders: false) %>
+                  <% counts = area_tool_counts(area, boulders: false, location_counts: (@location_counts ||= LocationCheck.counts(@areas.map(&:id)))) %>
                   <span class="flex flex-wrap items-center gap-x-3 gap-y-1">
                     <%= link_to admin_area_boulders_path(area_slug: area.slug), class: "text-granite hover:underline" do %>Boulders<% end %>
                     <%= link_to admin_area_topos_path(area_slug: area.slug, undrawn: (1 if counts[:photos].positive?)), class: "text-granite hover:underline" do %>
@@ -53,6 +53,11 @@
                     <% end %>
                     <%= link_to admin_area_map_editor_path(area_slug: area.slug), class: "text-granite hover:underline" do %>
                       Map<% if counts[:map].positive? %> <span class="rounded-full bg-amber-100 text-amber-800 px-1.5 text-xs font-semibold" title="<%= counts[:map] %> to place"><%= counts[:map] %></span><% end %>
+                    <% end %>
+                    <% if counts[:locations].positive? %>
+                      <%= link_to admin_area_location_check_path(area_slug: area.slug), class: "text-red-700 hover:underline" do %>
+                        Locations <span class="rounded-full bg-red-100 text-red-800 px-1.5 text-xs font-semibold" title="<%= counts[:locations] %> look wrong"><%= counts[:locations] %></span>
+                      <% end %>
                     <% end %>
                   </span>
                 </td>

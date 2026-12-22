@@ -68,7 +68,9 @@ class Mapping::PhotoContributionsController < ApplicationController
 
     lat = Float(params[:lat], exception: false)
     lon = Float(params[:lon], exception: false)
-    return unless lat&.between?(-90, 90) && lon&.between?(-180, 180)
+    # A position outside Great Britain is a bad GPS fix in the photo: keep the photo, drop the
+    # position (refusing it would make the visitor start again, captcha and all)
+    return unless lat && lon && GreatBritain.cover?(lat, lon)
 
     @photo_contribution.location = FACTORY.point(lon, lat)
     @photo_contribution.location_source = params[:location_source].presence_in(PhotoContribution::LOCATION_SOURCES) || "photo"

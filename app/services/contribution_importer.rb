@@ -39,6 +39,8 @@ class ContributionImporter
 
   def apply_gps!(problem)
     return unless @apply_gps && contribution.location.present? && problem.location.nil?
+    # Sent before positions outside Great Britain were refused: a bad fix, so leave it off
+    return unless GreatBritain.covers_geometry?(contribution.location)
 
     problem.update!(location: contribution.location)
     @applied_gps = true

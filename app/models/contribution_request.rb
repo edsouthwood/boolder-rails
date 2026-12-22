@@ -10,6 +10,6 @@ class ContributionRequest < ApplicationRecord
   scope :open, -> { where(state: "open") }
   scope :closed, -> { where(state: "closed") }
 
-  validates :location_estimated, presence: true
+  validates :location_estimated, presence: true, in_great_britain: true
   validates :state, inclusion: { in: STATES }
 end

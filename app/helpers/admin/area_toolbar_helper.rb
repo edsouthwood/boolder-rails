@@ -7,15 +7,17 @@ module Admin::AreaToolbarHelper
   end
 
   # What's waiting in each tool: photos with lines to draw, problems with no location or
-  # only an estimated one, boulders needing photos or lines. Boulders is the slow one, so
-  # the areas list leaves it out.
-  def area_tool_counts(area, boulders: true)
+  # only an estimated one, positions that look wrong, boulders needing photos or lines.
+  # Boulders is the slow one, so the areas list leaves it out. location_counts: the areas
+  # list's LocationCheck.counts for all its areas at once, so it isn't one query per row.
+  def area_tool_counts(area, boulders: true, location_counts: nil)
     @area_tool_counts ||= {}
     @area_tool_counts[[ area.id, boulders ]] ||= begin
       shown = area.problems.shown
       counts = {
         photos: Topo.in_area(area).undrawn.count,
-        map: shown.where(location: nil).or(shown.where(location_estimated: true)).count
+        map: shown.where(location: nil).or(shown.where(location_estimated: true)).count,
+        locations: (location_counts || LocationCheck.counts([ area.id ]))[area.id].to_i
       }
       if boulders
         progress = @progress if @progress.is_a?(BoulderProgress) && @progress.area == area # the Boulders page has one
@@ -25,8 +27,9 @@ module Admin::AreaToolbarHelper
     end
   end
 
-  def area_tool_tabs(area)
-    [
+  # The Locations tab only shows while something looks wrong (or you're on it)
+  def area_tool_tabs(area, current = nil)
+    tabs = [
       [ :problems, "Problems", admin_area_problems_path(area_slug: area.slug, circuit_id: "first"), nil ],
       [ :boulders, "Boulders", admin_area_boulders_path(area_slug: area.slug), "need photos or lines" ],
       [ :photos,   "Photos",   admin_area_topos_path(area_slug: area.slug), "to draw" ],
@@ -34,5 +37,9 @@ module Admin::AreaToolbarHelper
       [ :outlines, "Outlines", admin_area_boulder_editor_path(area_slug: area.slug), nil ],
       [ :parking,  "Parking",  admin_area_parking_path(area_slug: area.slug), nil ]
     ]
+    if current == :locations || area_tool_counts(area)[:locations].positive?
+      tabs << [ :locations, "Locations", admin_area_location_check_path(area_slug: area.slug), "look wrong" ]
+    end
+    tabs
   end
 end
