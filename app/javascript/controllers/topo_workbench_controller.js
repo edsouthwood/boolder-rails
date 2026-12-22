@@ -689,7 +689,7 @@ export default class extends Controller {
       const pick = this.element_('button', 'flex-1 min-w-0 text-left truncate hover:underline', '')
       pick.type = 'button'
       pick.append(this.element_('span', 'font-medium text-gray-800', line.name))
-      if (line.grade) pick.append(this.element_('span', 'ml-1 text-gray-500', line.grade))
+      if (line.grade) pick.append(this.element_('span', 'ml-1 text-gray-500', line.grade.toUpperCase()))
       pick.addEventListener('click', () => this.activate(index))
 
       const state = this.element_('span', `text-xs ${line.coordinates ? 'text-green-700' : 'text-amber-700'}`, line.coordinates ? '✓ drawn' : 'to draw')
@@ -727,7 +727,7 @@ export default class extends Controller {
     const names = this.element_('p', 'text-xs leading-relaxed')
     suggested.forEach((candidate, index) => {
       if (index) names.append(', ')
-      const add = this.element_('button', 'text-granite hover:underline', candidate.grade ? `${candidate.name} ${candidate.grade}` : candidate.name)
+      const add = this.element_('button', 'text-granite hover:underline', candidate.grade ? `${candidate.name} ${candidate.grade.toUpperCase()}` : candidate.name)
       add.type = 'button'
       add.title = `Add ${candidate.name} to this photo`
       add.addEventListener('click', () => this.addExisting(candidate))
@@ -755,7 +755,7 @@ export default class extends Controller {
       const button = this.element_('button', 'w-full flex items-center gap-2 py-1.5 text-left hover:bg-gray-50')
       button.type = 'button'
       button.append(this.element_('span', 'flex-1 min-w-0 truncate text-gray-800', candidate.name))
-      if (candidate.grade) button.append(this.element_('span', 'text-gray-500', candidate.grade))
+      if (candidate.grade) button.append(this.element_('span', 'text-gray-500', candidate.grade.toUpperCase()))
       if (candidate.near) button.append(this.element_('span', 'text-xs text-green-700', 'on boulder'))
       else if (!candidate.has_line) button.append(this.element_('span', 'text-xs text-amber-700', 'no line'))
       button.addEventListener('click', () => this.addExisting(candidate))

@@ -39,7 +39,7 @@ class AreaBouldersTest < ActionDispatch::IntegrationTest
     assert_select "h1", /Boulders at Bonehill\s*\(3\)/
     assert_equal [ "boulder-#{apple.id}", "boulder-#{zebra.id}", "boulder-#{unnamed.id}" ],
                  css_select("details").map { |d| d["id"] }
-    assert_match(/Apple Boulder\s*2 problems · 3\+–6b/, section("boulder-#{apple.id}").text.squish)
+    assert_match(/Apple Boulder\s*2 problems · 3\+–6B/, section("boulder-#{apple.id}").text.squish)
     assert_match "Unnamed boulder", section("boulder-#{unnamed.id}").text
     assert_no_match "Empty Block", response.body
   end
@@ -62,7 +62,7 @@ class AreaBouldersTest < ActionDispatch::IntegrationTest
     assert_equal [ area_problem_path(@area, left), area_problem_path(@area, right) ], main.css("svg a").map { |a| a["href"] }
     rows = main.css("ol li").map { |li| li.text.squish }
     assert_match(/1 Left Wall sit start 4\+/, rows[0])
-    assert_match(/2 Right Arete 6a/, rows[1])
+    assert_match(/2 Right Arete 6A/, rows[1])
     assert_match "No photo yet", main.text
     assert_match "Unphotographed", main.text
 

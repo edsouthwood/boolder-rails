@@ -1,4 +1,4 @@
-<% grade = @problem.grade.presence %>
+<% grade = @problem.grade_label %>
 <% set_meta_tags title: grade ?
      t("views.problems.show.metas.title", problem: @problem.name_with_fallback, grade: grade, area: @problem.area.name) :
      t("views.problems.show.metas.title_no_grade", problem: @problem.name_with_fallback, area: @problem.area.name) %>
@@ -64,7 +64,7 @@
         <div class="flex justify-between items-center">
           <div class="flex justify-between items-center w-full mt-2">
             <h1 class="text-4xl font-bold"><%= @problem.name_with_fallback %></h1>
-            <div class="text-gray-400 text-4xl font-bold"><%= @problem.grade %></div>
+            <div class="text-gray-400 text-4xl font-bold"><%= @problem.grade_label %></div>
           </div>
         </div>
         <div class="text-gray-500 flex space-x-2 mt-2">
@@ -193,7 +193,7 @@
                 <%= link_to problem_friendly_path(variant) do %>
                   <%= problem_circle_view(variant) %>
                   <span class="ml-2 font-medium"><%= variant.name_with_fallback %></span>
-                  <span class="ml-2 text-gray-400"><%= variant.grade %></span>
+                  <span class="ml-2 text-gray-400"><%= variant.grade_label %></span>
                 <% end %>
               </li>
             <% end %>

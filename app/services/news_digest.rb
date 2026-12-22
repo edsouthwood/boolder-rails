@@ -108,7 +108,7 @@ class NewsDigest
 
   def problem_entry(problem)
     {
-      id: problem.id, name: problem.name_with_fallback, grade: problem.grade, area: problem.area.name,
+      id: problem.id, name: problem.name_with_fallback, grade: problem.grade_label, area: problem.area.name,
       has_line: problem.has_line, url: url("/p/#{problem.id}"), credit: credit_for_problem(problem)
     }
   end
@@ -127,7 +127,7 @@ class NewsDigest
       id: topo.id, area: topo.problems.first&.area&.name, photo_url: url("/proxy/topos/#{topo.id}"),
       credit: credit_for_topo(topo),
       lines: self.class.numbered_lines(lines).map do |number, line|
-        { number: number, problem: line.problem.name_with_fallback, grade: line.problem.grade, url: url("/p/#{line.problem_id}") }
+        { number: number, problem: line.problem.name_with_fallback, grade: line.problem.grade_label, url: url("/p/#{line.problem_id}") }
       end
     }
   end

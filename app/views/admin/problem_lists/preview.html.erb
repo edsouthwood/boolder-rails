@@ -62,7 +62,7 @@
               <% row = row_plan.row %>
               <tr class="align-top">
                 <td class="px-4 py-2 w-2/5"><%= row.name %></td>
-                <td class="px-2 py-2 w-16 text-gray-700"><%= row.grade %></td>
+                <td class="px-2 py-2 w-16 text-gray-700"><%= Problem.grade_label(row.grade) %></td>
                 <td class="px-4 py-2">
                   <% case row_plan.action %>
                   <% when :match %>
@@ -75,7 +75,7 @@
                     <% if row_plan.grade_differs? %>
                       <label class="block mt-1 text-gray-700">
                         <%= check_box_tag "update_grades[]", row_plan.problem.id, false, id: "grade-#{row.key}" %>
-                        Change grade <%= row_plan.problem.grade.presence || "(none)" %> → <%= row.grade %>
+                        Change grade <%= row_plan.problem.grade_label || "(none)" %> → <%= Problem.grade_label(row.grade) %>
                       </label>
                     <% end %>
                   <% when :new %>
@@ -89,7 +89,7 @@
                     <%= select_tag "choices[#{row.key}]",
                           options_for_select(
                             [ [ "Skip this row", "skip" ] ] +
-                            row_plan.similar.map { |problem| [ "Same as #{problem.name} (#{[ problem.grade.presence || "no grade", "##{problem.id}", ("hidden, stays hidden" if problem.hidden) ].compact.join(", ")})", "problem:#{problem.id}" ] } +
+                            row_plan.similar.map { |problem| [ "Same as #{problem.name} (#{[ problem.grade_label || "no grade", "##{problem.id}", ("hidden, stays hidden" if problem.hidden) ].compact.join(", ")})", "problem:#{problem.id}" ] } +
                             [ [ "Create as a new problem", "new" ] ], "skip"),
                           class: "ml-1 text-sm rounded-md border-gray-300" %>
                   <% end %>

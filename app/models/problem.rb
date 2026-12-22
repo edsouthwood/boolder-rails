@@ -206,6 +206,16 @@ class Problem < ApplicationRecord
     Problem.where(circuit_id: circuit_id).where(circuit_number: circuit_number.to_i, circuit_letter: [ nil, "" ]).first
   end
 
+  # A grade as people read it: Font grades take capitals ("6a+" → "6A+"). Stored grades, filter
+  # values and JSON stay lowercase; use this only for text on a page. Nil when there's no grade.
+  def self.grade_label(grade)
+    grade.presence&.upcase
+  end
+
+  def grade_label
+    self.class.grade_label(grade)
+  end
+
   # The stored grades a display grade stands for when browsing by grade. Simplified sub-6a
   # grades also take in the legacy detailed ones: 4 covers 4a–4b, 4+ covers 4b+–4c+.
   def self.grades_matching(display_grade)

@@ -38,7 +38,7 @@
             <span class="w-2 h-2 rounded-full bg-gray-300 flex-shrink-0"></span>
             <span><%= problem.name || "##{problem.id}" %></span>
             <% if problem.grade.present? %>
-              <span class="ml-auto text-xs text-gray-400"><%= problem.grade %></span>
+              <span class="ml-auto text-xs text-gray-400"><%= problem.grade_label %></span>
             <% end %>
           </div>
         <% end %>

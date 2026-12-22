@@ -41,7 +41,7 @@
                   </span>
                 </td>
                 <td class="px-6 py-2 whitespace-nowrap w-2/12">
-                  <span class="text-gray-400"><%= circuit.average_grade %></span>
+                  <span class="text-gray-400"><%= Problem.grade_label(circuit.average_grade) %></span>
                 </td>
                 <td class="px-6 py-2 whitespace-nowrap w-2/12">
                   <span class="text-gray-400"><%= circuit.risk %></span>

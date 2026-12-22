@@ -26,7 +26,7 @@ class ProblemDescriptionsCsv
     "﻿" + CSV.generate do |csv|
       csv << HEADERS
       problems.each do |problem|
-        csv << [ problem.id, problem.boulder&.name, problem.name, problem.grade, problem.sit_start, problem.hidden,
+        csv << [ problem.id, problem.boulder&.name, problem.name, problem.grade_label, problem.sit_start, problem.hidden,
                  problem.description ].map { |value| escape(value) }
       end
     end

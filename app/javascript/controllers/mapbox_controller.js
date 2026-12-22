@@ -176,7 +176,7 @@ export default class extends Controller {
   // return URL. Same tab: the browser Back button should work too.
   problemPopupHtml(problem, name) {
     return `<a href="${problem.path}#map=${this.viewportHash()}" data-problem-path="${problem.path}">${name || ""}</a>` +
-           `<span class="text-gray-400 ml-1">${problem.grade}</span>`
+           `<span class="text-gray-400 ml-1">${(problem.grade || "").toUpperCase()}</span>`
   }
 
   // Refresh the viewport on the popup link at click time: the user may have panned
@@ -266,7 +266,7 @@ export default class extends Controller {
       const problems = JSON.parse(e.features[0].properties.problems)
       const html = problems.map(problem => `<div>
         <a href="/mapping/problems/${problem.id}" target="_blank">${problem.name || ""}</a>
-        <span class="text-gray-400 ml-1">${problem.grade}</span>
+        <span class="text-gray-400 ml-1">${(problem.grade || "").toUpperCase()}</span>
 </div>`).join("")
       this.openPopup(e.features[0].geometry.coordinates.slice(), html)
     })
@@ -435,7 +435,7 @@ export default class extends Controller {
     link.textContent = event.detail.name || "";
     const grade = document.createElement("span");
     grade.className = "text-gray-400 ml-1";
-    grade.textContent = event.detail.grade || "";
+    grade.textContent = (event.detail.grade || "").toUpperCase();
     const html = link.outerHTML + grade.outerHTML;
      
     this.openPopup(coordinates, html)

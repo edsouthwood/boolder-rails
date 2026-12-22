@@ -2,7 +2,7 @@
   <div>
     <%= problem_circle_view(problem) %>
     <span class="ml-2"><%= problem.name_with_fallback %></span>
-    <span class="ml-2 text-gray-500"><%= problem.grade %></span>
+    <span class="ml-2 text-gray-500"><%= problem.grade_label %></span>
   </div>
   <div class="flex items-center space-x-2">
     <% needs_line     = !problem.has_line %>

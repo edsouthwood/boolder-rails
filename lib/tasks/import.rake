@@ -40,7 +40,7 @@ namespace :import do
       end
 
       name  = filename[0...last_dash].gsub("_", " ")
-      grade = filename[(last_dash + 1)..]
+      grade = filename[(last_dash + 1)..].downcase # stored lowercase, so "7B+" works too
 
       # Read GPS EXIF via vips
       img = Vips::Image.new_from_file(path)

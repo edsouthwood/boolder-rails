@@ -23,9 +23,9 @@
                   <%= problem_circle_view(problem) %>
                   <span class="ml-2"><%= link_to problem.name_with_fallback&.truncate(50), "https://www.boolder.com/fr/admin/problems/#{problem.id}" %></span>
                 </td>
-                <td class="px-6 py-2 whitespace-nowrap w-2/12"><%= problem.grade %></td>
-                <td class="px-6 py-2 whitespace-nowrap w-2/12"><%= problem.bleau_problem.grade %></td>
-                <td class="px-6 py-2 whitespace-nowrap w-3/12"><%= word_diff_html(problem.bleau_problem.grade.to_s, problem.grade.to_s) %></td>
+                <td class="px-6 py-2 whitespace-nowrap w-2/12"><%= problem.grade_label %></td>
+                <td class="px-6 py-2 whitespace-nowrap w-2/12"><%= Problem.grade_label(problem.bleau_problem.grade) %></td>
+                <td class="px-6 py-2 whitespace-nowrap w-3/12"><%= word_diff_html(Problem.grade_label(problem.bleau_problem.grade).to_s, problem.grade_label.to_s) %></td>
                 <td class="px-6 py-2 whitespace-nowrap w-3/12 text-sm text-gray-500"><%= problem.ascents %></td>
               </tr>
             <% end %>
@@ -140,7 +140,7 @@
                   </div>
                 </td>
                 <td class="px-6 py-2 whitespace-nowrap w-1/12">
-                  <span class="ml-1 text-gray-500"><%= bleau_problem.grade %></span>
+                  <span class="ml-1 text-gray-500"><%= Problem.grade_label(bleau_problem.grade) %></span>
                 </td>
                 <td class="px-6 py-2 whitespace-nowrap w-4/12">
                   <div class="text-gray-500"><%= bleau_problem.ascents %></div>

@@ -41,7 +41,7 @@ class TopoSheetTest < ActionDispatch::IntegrationTest
     assert_select "section.topo-block svg text", 2
     assert_select "section.topo-block ol li", 2 do |items|
       assert_match(/1\s*Left Wall\s*4\+\s*sit start/, items[0].text.squish)
-      assert_match(/2\s*Right Arete\s*6a/, items[1].text.squish)
+      assert_match(/2\s*Right Arete\s*6A/, items[1].text.squish)
     end
     # Problems not on a published photo, with a location, go in the table
     assert_select "table td", "Unpublished Photo Problem"

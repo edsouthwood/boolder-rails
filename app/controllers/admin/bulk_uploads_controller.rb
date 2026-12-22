@@ -30,7 +30,7 @@ class Admin::BulkUploadsController < Admin::BaseController
         grade = row["grade"]&.strip&.downcase&.presence
 
         if grade.blank? || !Problem::GRADE_VALUES.include?(grade)
-          skipped_no_grade << "Row #{line_number} (#{name || "unnamed"}): skipped (grade '#{grade.presence || "blank"}' not valid for bouldering)"
+          skipped_no_grade << "Row #{line_number} (#{name || "unnamed"}): skipped (grade '#{Problem.grade_label(grade) || "blank"}' not valid for bouldering)"
           next
         end
 
@@ -38,7 +38,7 @@ class Admin::BulkUploadsController < Admin::BaseController
           # Exact conflict check
           existing = Problem.find_by(area: area, name: name, grade: grade)
           if existing
-            skipped_conflicts << "Row #{line_number} — #{name} (#{grade || "no grade"}): already exists (problem ##{existing.id})"
+            skipped_conflicts << "Row #{line_number} — #{name} (#{Problem.grade_label(grade)}): already exists (problem ##{existing.id})"
             next
           end
 
