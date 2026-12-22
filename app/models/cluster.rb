@@ -3,6 +3,8 @@
 # Its page lives at /dartmoor/<slug>, beside the crags' own pages, so a slug may not be one
 # a crag already uses (and Area checks the other way round).
 class Cluster < ApplicationRecord
+  include KeepsOldSlugs
+
   has_many :areas, dependent: :nullify
 
   audited

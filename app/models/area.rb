@@ -1,5 +1,6 @@
 class Area < ApplicationRecord
   include PgSearchable
+  include KeepsOldSlugs
 
   init_pg_searchable trigram_threshold: 0.5, trigram_low_threshold: 0.45
 
@@ -34,6 +35,7 @@ class Area < ApplicationRecord
     validates :slug, uniqueness: { case_sensitive: false, message: "is already another crag's address" }
   end
   validate :slug_not_used_by_a_group, if: :will_save_change_to_slug?
+  after_update :move_admin_access, if: :saved_change_to_slug?
 
   # Cache key for things built from the area's problems (grade chart, level squares): adding,
   # placing or hiding a problem or boulder doesn't touch the area itself
@@ -99,7 +101,8 @@ class Area < ApplicationRecord
   def self.unique_slug_for(name)
     base = name.to_s.tr("_", " ").parameterize.presence || "area"
     pattern = "#{sanitize_sql_like(base.downcase)}%"
-    taken = (where("LOWER(slug) LIKE ?", pattern).pluck(:slug) + Cluster.where("slug LIKE ?", pattern).pluck(:slug)).map(&:downcase) + Cluster::RESERVED_SLUGS
+    taken = (where("LOWER(slug) LIKE ?", pattern).pluck(:slug) + Cluster.where("slug LIKE ?", pattern).pluck(:slug)).map(&:downcase) + Cluster::RESERVED_SLUGS +
+      OldSlug.where("LOWER(slug) LIKE ?", pattern).pluck(:slug).map(&:downcase)
     return base unless taken.include?(base)
 
     (2..).each { |n| return "#{base}-#{n}" unless taken.include?("#{base}-#{n}") }
@@ -240,6 +243,15 @@ class Area < ApplicationRecord
   end
 
   private
+
+  # Area admins' access is stored by slug, so it has to follow a rename. Unvalidated: an
+  # unrelated problem with an account mustn't stop the rename or leave its access behind.
+  def move_admin_access
+    AdminAccount.where("? = ANY(area_slugs)", slug_before_last_save).find_each do |account|
+      account.area_slugs = account.area_slugs - [ slug_before_last_save ] + [ slug ]
+      account.save!(validate: false)
+    end
+  end
 
   def slug_not_used_by_a_group
     errors.add(:slug, "is already a crag group's address") if slug.present? && Cluster.where(slug: slug.downcase).exists?

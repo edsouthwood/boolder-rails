@@ -1,10 +1,10 @@
 namespace :areas do
-  desc "Publish an area (make it visible on the public site and in /mapping). Usage: rails areas:publish SLUG=HolwellTor"
+  desc "Publish an area (make it visible on the public site and in /mapping). Usage: rails areas:publish SLUG=holwell-tor"
   task publish: :environment do
     set_published(true)
   end
 
-  desc "Unpublish an area (hide it from the public site). Usage: rails areas:unpublish SLUG=HolwellTor"
+  desc "Unpublish an area (hide it from the public site). Usage: rails areas:unpublish SLUG=holwell-tor"
   task unpublish: :environment do
     set_published(false)
   end

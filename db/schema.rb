@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_21_130034) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_22_120000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pg_stat_statements"
@@ -250,6 +250,15 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_21_130034) do
     t.index ["reference_contribution_id"], name: "index_lines_on_reference_contribution_id"
     t.index ["reference_line_id"], name: "index_lines_on_reference_line_id"
     t.index ["topo_id"], name: "index_lines_on_topo_id"
+  end
+
+  create_table "old_slugs", force: :cascade do |t|
+    t.string "slug", null: false
+    t.string "record_type", null: false
+    t.bigint "record_id", null: false
+    t.datetime "created_at", null: false
+    t.index ["record_type", "record_id"], name: "index_old_slugs_on_record"
+    t.index ["slug"], name: "index_old_slugs_on_slug", unique: true
   end
 
   create_table "page_views", force: :cascade do |t|

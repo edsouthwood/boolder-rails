@@ -480,6 +480,13 @@ The **Areas** list has the same shortcuts in its **Tools** column (Boulders, Pho
 - **Edit** — update name, descriptions, cover photo, tags, POI routes
 - **Delete** — permanently removes the area and all its problems, boulders, topos, and circuits (super admin only)
 
+### Changing an area's address
+Change `slug` on the edit screen. Links to the old address redirect to the new one (for published
+areas; crag groups do the same), and area admins keep their access. People who saved the area for
+offline keep the old copy, but it won't offer updates: they need to save the area again and remove
+the old one in "My downloads". `bin/rails slugs:tidy` (dry run unless `APPLY=1`) is the December
+2026 clean-up of run-together addresses such as `houndtor`.
+
 ### Publishing
 Toggle the `published` checkbox on the edit screen. Unpublished areas are hidden from the public map and API, and their pages, problem pages, mapping pages and offline download return "not found" to the public, even to someone who guesses the address. Signed-in admins still see them. Photos are only served publicly when the photo is published *and* its area is; admin pages load photos another way, so you can still work on an unpublished area.
 

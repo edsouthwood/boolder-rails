@@ -12,7 +12,7 @@
 //
 // Usage:
 //   bin/rails server                          # in another terminal
-//   node script/offline_check.mjs [areaSlug]  # default slug: Smallacomberocks
+//   node script/offline_check.mjs [areaSlug]  # default slug: bonehill
 //
 // Env: BASE_URL (default http://localhost:3000), PATH_PREFIX (default none; "/en" checks
 // the old addresses, which redirect).
@@ -34,10 +34,10 @@ const { chromium } = require("playwright")
 
 const BASE_URL = process.env.BASE_URL || "http://localhost:3000"
 const PREFIX = process.env.PATH_PREFIX || ""
-const SLUG = process.argv[2] || "Smallacomberocks"
+const SLUG = process.argv[2] || "bonehill"
 // A second area, ideally near the first (overlapping map tiles), saved and removed
 // via "My downloads" to prove removal keeps files the first area still needs.
-const SECOND_SLUG = process.argv[3] || "belltor"
+const SECOND_SLUG = process.argv[3] || "honeybag"
 const DOWNLOADS_URL = `${BASE_URL}${PREFIX}/downloads`
 const AREA_URL = `${BASE_URL}${PREFIX}/dartmoor/${SLUG}`
 const MAP_URL = `${BASE_URL}${PREFIX}/map/${SLUG}`

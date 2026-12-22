@@ -18,7 +18,7 @@
   <%= form.label :slug %>
   <%= form.text_field :slug, autocomplete: "off", placeholder: ("hound-tor" if @area.new_record?) %>
   <% if @area.new_record? %>
-    <p class="mt-1 text-xs text-gray-500">The crag's web address: <code>hound-tor</code> gives /dartmoor/hound-tor. Use lower-case letters and numbers, with dashes for spaces. Choose carefully: changing it later breaks links to the crag.</p>
+    <p class="mt-1 text-xs text-gray-500">The crag's web address: <code>hound-tor</code> gives /dartmoor/hound-tor. Use lower-case letters and numbers, with dashes for spaces. If you change it later, old links still work, but anyone who saved the crag for offline has to save it again.</p>
   <% end %>
 </div>
 <div class="col-span-6 sm:col-span-2"></div>
