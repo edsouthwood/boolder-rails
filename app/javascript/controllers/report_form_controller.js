@@ -26,7 +26,7 @@ export default class extends Controller {
     if (!cached) return
     const feature = ((await cached.json()).features || []).find(f => String(f.properties?.id) === problemId)
     if (!feature) return
-    this.aboutNameTarget.textContent = [feature.properties.name, feature.properties.grade].filter(Boolean).join(" ")
+    this.aboutNameTarget.textContent = [feature.properties.name, feature.properties.grade?.toUpperCase()].filter(Boolean).join(" ")
     this.aboutAreaTarget.textContent = feature.properties.areaName || ""
   }
 

@@ -12,6 +12,13 @@ class ProblemTest < ActiveSupport::TestCase
     assert_nil Problem.grade_rank("V4")
   end
 
+  test "grade_label is the grade in capitals, nil when there is none" do
+    assert_equal "6A+", Problem.grade_label("6a+")
+    assert_equal "4+", Problem.new(grade: "4+").grade_label
+    assert_nil Problem.grade_label(nil)
+    assert_nil Problem.new(grade: "").grade_label
+  end
+
   test "grades_matching folds legacy detailed grades into the simplified sub-6a ones" do
     assert_equal %w[4 4a 4a+ 4b], Problem.grades_matching("4")
     assert_equal %w[4+ 4b+ 4c 4c+], Problem.grades_matching("4+")

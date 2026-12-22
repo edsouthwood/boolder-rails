@@ -6,12 +6,12 @@ module AreasHelper
     )
   end
 
-  # "4–6b" from a set of problems: easiest to hardest grade, nil if none is graded
+  # "4–6B" from a set of problems: easiest to hardest grade, nil if none is graded
   def grade_range(problems)
     graded = problems.map(&:grade).select { |grade| Problem.grade_rank(grade) }.uniq
     return if graded.empty?
 
     easiest, hardest = graded.minmax_by { |grade| Problem.grade_rank(grade) }
-    easiest == hardest ? easiest : "#{easiest}–#{hardest}"
+    Problem.grade_label(easiest == hardest ? easiest : "#{easiest}–#{hardest}")
   end
 end

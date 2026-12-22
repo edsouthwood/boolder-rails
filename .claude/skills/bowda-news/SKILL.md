@@ -43,7 +43,7 @@ Produces one weekly digest post. The output is an image plus a caption that Ed p
    - **A caption**, under about 1,200 characters, in this order:
      1. A short hook line about the biggest news: a new crag first, then the hardest new problem.
      2. New crags, each with its problem count.
-     3. The featured photo's problems by number, matching the numbers drawn on the image, e.g. `1. <problem>, 7a`.
+     3. The featured photo's problems by number, matching the numbers drawn on the image, e.g. `1. <problem>, 7A`.
      4. A few other highlights, with grade and crag.
      5. Thanks: "Thanks to Alex for the photo and lines, and Sam for mapping <crag>". Group by person and say what each did.
      6. The link: "All free at bowda.rocks". Instagram doesn't make links in captions clickable, so name the site rather than pasting long URLs.

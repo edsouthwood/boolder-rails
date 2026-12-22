@@ -17,6 +17,11 @@ module ProblemsHelper
   # Pale swatches need an outline to stay visible on a white page.
   GRADE_OUTLINE_COLOR = "#888".freeze
 
+  # For grade dropdowns: [label, value] pairs, capitals to read and the stored grade to submit
+  def grade_options
+    Problem::DISPLAY_GRADE_VALUES.map { |grade| [ Problem.grade_label(grade), grade ] }
+  end
+
   def problem_circle_view(problem, klass: "h-6 w-6 leading-6")
     grade_circle_view(problem.grade,
       content: problem.circuit_number_simplified || "&nbsp;".html_safe,
@@ -33,6 +38,11 @@ module ProblemsHelper
       border_color: grade_outline_color(grade),
       klass: klass
     )
+  end
+
+  # For grade dropdowns: [label, value] pairs, capitals to read and the stored grade to submit
+  def grade_options
+    Problem::DISPLAY_GRADE_VALUES.map { |grade| [ Problem.grade_label(grade), grade ] }
   end
 
   def problem_circle_view_with_name(problem)

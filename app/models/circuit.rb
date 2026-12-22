@@ -33,7 +33,7 @@ class Circuit < ApplicationRecord
     sorted = grades.sort_by { |g| Problem::GRADE_VALUES.index(g) }
     min = sorted.first
     max = sorted.last
-    min == max ? min : "#{min}–#{max}"
+    Problem.grade_label(min == max ? min : "#{min}–#{max}")
   end
 
   def average_grade

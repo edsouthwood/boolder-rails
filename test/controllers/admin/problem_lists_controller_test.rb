@@ -123,7 +123,7 @@ class Admin::ProblemListsControllerTest < ActionDispatch::IntegrationTest
     post admin_area_problem_list_preview_path(area_slug: "mine"), params: { text: LIST }
     assert_response :success
     assert_select "option[value='problem:#{near.id}']", text: "Same as Slabb (3, ##{near.id})"
-    assert_select "option[value='problem:#{hidden.id}']", text: "Same as New Arêtes (6b+, ##{hidden.id}, hidden, stays hidden)"
+    assert_select "option[value='problem:#{hidden.id}']", text: "Same as New Arêtes (6B+, ##{hidden.id}, hidden, stays hidden)"
     assert_select "input[type=checkbox][name='hide[]'][checked]", 0
     key = css_select("select").find { |select| select.to_s.include?("problem:#{hidden.id}") }["name"][/choices\[(.+)\]/, 1]
 

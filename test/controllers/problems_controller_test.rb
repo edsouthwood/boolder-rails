@@ -136,12 +136,24 @@ class ProblemsControllerTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_select "h1", "Problems by grade"
     assert_select "option[selected][value='5']", "5 (2)"
-    assert_select "option[value='6b']", "6b (1)"
+    assert_select "option[value='6b']", "6B (1)"
     assert_select "ul[role=list] li", 2
     assert_select "ul[role=list] li:first-child", /Flagpole/
     assert_select "ul[role=list] li", text: /Legacy four/
     assert_no_match "Unplaced", response.body
     assert_no_match "Secret", response.body
+  end
+
+  test "grades show with capitals while links keep the stored lowercase grade" do
+    @problem.update!(grade: "6a+", lat: 50.6, lon: -3.9)
+
+    get problems_url(grade: "6a+")
+    assert_select "option[selected][value='6a+']", "6A+ (1)"
+    assert_select "ul[role=list] li", text: /6A\+/
+
+    get area_problem_url(@area.slug, @problem)
+    assert_select "title", /6A\+/
+    assert_no_match(/6a\+/, css_select("main, h1, body").first.text)
   end
 
   test "browse by grade falls back to a grade that has problems" do
@@ -185,7 +197,7 @@ class ProblemsControllerTest < ActionDispatch::IntegrationTest
     get area_problems_path(@area)
 
     assert_response :success
-    assert_equal [ "6a", "5", "No grade yet" ], css_select("h3").map { |heading| heading.text.strip }
+    assert_equal [ "6A", "5", "No grade yet" ], css_select("h3").map { |heading| heading.text.strip }
     assert_match "New Thing", response.body
     assert_match "Blank Thing", response.body
   end
