@@ -54,6 +54,7 @@
 
                 <% if current_admin_user.super_admin? %>
                   <%= link_to "Crags (#{CragSuggestion.pending.count})", admin_crag_suggestions_path, class: "flex-shrink-0 text-gray-300 hover:bg-gray-700 hover:text-white px-3 py-2 rounded-md text-sm font-medium" %>
+                  <%= link_to "Articles (#{Article.submitted.count})", admin_articles_path, class: "flex-shrink-0 text-gray-300 hover:bg-gray-700 hover:text-white px-3 py-2 rounded-md text-sm font-medium" %>
                 <% end %>
 
                 <%= link_to "Bulk Upload", new_admin_bulk_upload_path, class: "flex-shrink-0 text-gray-300 hover:bg-gray-700 hover:text-white px-3 py-2 rounded-md text-sm font-medium" %>

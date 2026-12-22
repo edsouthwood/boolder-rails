@@ -1,0 +1,96 @@
+<%= render "head", title: "Write your article" %>
+<% card = "rounded-xl bg-white p-4 shadow-sm ring-1 ring-gray-900/5 sm:p-6 space-y-6" %>
+
+<div class="mx-auto max-w-2xl px-4 pb-16 pt-6" data-controller="article-editor"
+     data-article-editor-entries-url-value="<%= writing_entries_path(@article.token) %>"
+     data-article-editor-max-size-value="<%= VisitorPhoto::MAX_SIZE %>"
+     data-article-editor-types-value="<%= VisitorPhoto::CONTENT_TYPES.to_json %>">
+
+  <h1 class="text-3xl font-bold text-granite">Write your article</h1>
+  <% if @article.draft? %>
+    <p class="mt-2 text-muted">
+      Hello <%= @article.writer_name %>. Fill in the boxes, pick your problems and send it to us. It saves as you go, so
+      you can stop and come back with the same link, on any device. Keep the link to yourself: anyone who has it can edit this.
+    </p>
+  <% else %>
+    <p class="mt-2 rounded-lg bg-amber-50 p-3 text-sm text-amber-800">
+      You're editing as an admin. This article is <%= @article.state %><%= ", so changes are public straight away" if @article.published? %>.
+    </p>
+  <% end %>
+  <% if @article.draft? && @article.moderator_note.present? %>
+    <div class="mt-4 rounded-lg bg-amber-50 p-4 text-amber-900 ring-1 ring-amber-200">
+      <p class="font-semibold">A note from us</p>
+      <%= simple_format(h(@article.moderator_note), class: "mt-1") %>
+    </div>
+  <% end %>
+
+  <div class="sticky top-0 z-40 -mx-4 mt-4 flex min-h-[48px] items-center justify-between gap-3 border-b border-line bg-ground px-4">
+    <p class="text-sm text-muted" role="status" data-article-editor-target="status">Saves as you type</p>
+    <%= link_to "Preview", writing_preview_path(@article.token), class: "flex min-h-[44px] shrink-0 items-center text-sm font-semibold text-granite underline",
+          data: { action: "article-editor#saveThenGo" } %>
+  </div>
+
+  <div data-save-url="<%= writing_path(@article.token) %>" data-param="article">
+    <section class="mt-6 <%= card %>">
+      <%= writing_box @article, :title, label: "What's the list?", placeholder: "Dartmoor's best sandbags" %>
+      <%= writing_box @article, :summary, label: "One sentence to make someone read it", rows: 2, placeholder: "Five problems that are harder than they look." %>
+      <%= writing_box @article, :intro, label: "Introduction", hint: "How did you choose them? A paragraph or two is plenty.", rows: 7 %>
+      <%= render "photo", photo: @article.cover, label: "Cover photo (optional)", alt: "Your cover photo", hint: "Goes at the top. Landscape works best." %>
+    </section>
+  </div>
+
+  <h2 class="mt-10 text-2xl font-bold text-granite">Your problems</h2>
+  <p class="mt-1 text-muted">Between <%= Article::ENTRIES.min %> and <%= Article::ENTRIES.max %>, in the order you want them read. We fill in the grade, crag and topo.</p>
+  <ol class="mt-4 space-y-4" data-article-editor-target="entries">
+    <%= render partial: "writing/entries/entry", collection: @article.entries.includes(:article, photo_attachment: :blob, problem: [ :area, :boulder ]), as: :entry %>
+  </ol>
+
+  <div class="mt-4 rounded-xl bg-white p-4 shadow-sm ring-1 ring-gray-900/5 sm:p-6">
+    <label for="problem_search" class="text-base font-semibold text-granite">Add a problem</label>
+    <input type="search" id="problem_search" autocomplete="off" placeholder="Search by name" class="<%= WritingHelper::WRITING_INPUT %>"
+           data-article-editor-target="search" data-action="input->article-editor#search">
+    <div class="mt-2 divide-y divide-line" data-article-editor-target="results" aria-live="polite"></div>
+    <details class="mt-3 text-sm text-muted">
+      <summary class="cursor-pointer text-granite underline">Can't find the problem?</summary>
+      <p class="mt-2">
+        It has to be on our map before it can go in an article. You can
+        <%= link_to "add it to the map", mapping_path, target: "_blank", class: "text-granite underline" %>,
+        or tell us about it in the note at the bottom of this page.
+      </p>
+    </details>
+  </div>
+
+  <div data-save-url="<%= writing_path(@article.token) %>" data-param="article">
+    <section class="mt-10 <%= card %>">
+      <%= writing_box @article, :closing, label: "Last word (optional)", rows: 4 %>
+    </section>
+
+    <h2 class="mt-10 text-2xl font-bold text-granite">About you</h2>
+    <section class="mt-4 <%= card %>">
+      <%= writing_box @article, :writer_name, label: "Your name", hint: "Shown on the article." %>
+      <%= writing_box @article, :writer_bio, label: "One line about you (optional)", placeholder: "Has been falling off Dartmoor granite since 1998." %>
+      <%= writing_box @article, :writer_email, label: "Email (optional)", hint: "Never shown. We use it to tell you when it's published.", type: "email" %>
+      <%= writing_box @article, :writer_note, label: "A note to us (optional)", hint: "Never shown. Missing problems, questions, anything.", rows: 3 %>
+    </section>
+  </div>
+
+  <% if @article.draft? %>
+    <section id="send" class="mt-10 <%= card %>">
+      <h2 class="text-2xl font-bold text-granite">Send it to us</h2>
+      <% if flash[:error] && (missing = @article.missing_parts).any? %>
+        <div class="rounded-lg bg-red-50 p-4 text-sm text-red-800" role="alert">
+          <p class="font-semibold">Still to do:</p>
+          <ul class="mt-1 list-disc pl-5"><% missing.each do |part| %><li><%= part %></li><% end %></ul>
+        </div>
+      <% end %>
+      <p class="text-muted">We read every article before it goes on the site. You can't change it once it's sent, unless we send it back to you.</p>
+      <%= form_with url: writing_submit_path(@article.token), data: { action: "submit->article-editor#saveThenGo" } do %>
+        <label class="flex items-start gap-3 text-sm text-gray-700">
+          <%= check_box_tag :rights, "1", false, required: true, class: "mt-0.5 h-5 w-5 rounded border-gray-300 text-granite focus:ring-granite" %>
+          <span>The words are mine, the photos are mine or used with permission, and bowda may publish them. I can ask for them to be taken down.</span>
+        </label>
+        <button class="mt-5 min-h-[48px] w-full rounded-lg bg-granite px-6 font-semibold text-white hover:bg-granite-dark sm:w-auto">Send my article</button>
+      <% end %>
+    </section>
+  <% end %>
+</div>

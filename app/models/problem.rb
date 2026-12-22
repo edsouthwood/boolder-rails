@@ -13,6 +13,7 @@ class Problem < ApplicationRecord
   belongs_to :boulder, optional: true
   has_many :contribution_requests
   has_many :contributions
+  has_many :article_entries, dependent: :nullify
 
   audited except: [ :has_line, :ascents, :ratings, :ratings_average, :popularity, :featured ], associated_with: :import
   attr_accessor :import # used by audited associated_with: :import

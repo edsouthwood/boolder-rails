@@ -11,6 +11,11 @@ class ServiceWorkerTest < ActionDispatch::IntegrationTest
     assert_no_match(/<%|%>/, response.body)
   end
 
+  test "leaves guests' article drafts alone" do
+    get "/service-worker.js"
+    assert_includes response.body, "if (url.pathname.startsWith('/write/')) return"
+  end
+
   test "isn't cached for a year like other public files, so a deploy reaches phones" do
     get "/service-worker.js"
     assert_no_match(/max-age=31536000/, response.headers["Cache-Control"].to_s)

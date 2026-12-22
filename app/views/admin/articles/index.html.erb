@@ -1,0 +1,28 @@
+<div class="flex flex-wrap items-center justify-between gap-3 px-4 pt-4 sm:px-0">
+  <h2 class="text-2xl font-bold">Articles</h2>
+  <%= link_to "Invite a writer", new_admin_article_path, class: "rounded-md bg-granite px-4 py-2 text-sm font-medium text-white hover:bg-granite-dark" %>
+</div>
+<p class="mt-2 max-w-3xl px-4 text-sm text-gray-600 sm:px-0">
+  List articles by guests. Each writer gets a private link to write theirs; you review it before anyone else sees it.
+</p>
+
+<% if @articles.empty? %>
+  <p class="my-8 text-sm italic text-gray-500">No articles yet.</p>
+<% else %>
+  <ul class="my-4 divide-y divide-gray-200 rounded-md bg-white shadow">
+    <% @articles.each do |article| %>
+      <li>
+        <%= link_to admin_article_path(article), class: "block px-4 py-3 hover:bg-gray-50" do %>
+          <div class="flex flex-wrap items-baseline justify-between gap-2">
+            <p class="font-medium text-gray-900"><%= article.display_title %></p>
+            <p class="text-sm <%= article.submitted? ? "font-semibold text-amber-700" : "text-gray-500" %>">
+              <%= article.submitted? ? "ready to review" : article.state %> · <%= pluralize(@entry_counts[article.id].to_i, "problem") %>
+            </p>
+          </div>
+          <p class="text-xs text-gray-500"><%= article.writer_name %> · changed <%= time_ago_in_words(article.updated_at) %> ago<%= " · link off" unless article.link_enabled? %></p>
+        <% end %>
+      </li>
+    <% end %>
+  </ul>
+  <%= paginate @articles %>
+<% end %>

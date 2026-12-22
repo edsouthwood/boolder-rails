@@ -1,9 +1,9 @@
 # Contributions
 
 How visitors send things in, and what reviewing them changes. Nobody needs an account to
-contribute. Nothing a visitor sends changes the public site until an admin accepts it.
+contribute; article writers are invited and use a private link. Nothing a visitor sends changes the public site until an admin accepts it.
 
-## The five kinds
+## The six kinds
 
 | Kind | Model | Sent from | Accepting it |
 |---|---|---|---|
@@ -11,6 +11,7 @@ contribute. Nothing a visitor sends changes the public site until an admin accep
 | Report ("Report a mistake") | `Contribution` with only a comment, name, email and maybe a problem | `/reports/new` (`ReportsController`), also offline | Nothing is applied; it's for the admin to act on |
 | Photo of a boulder, no line | `PhotoContribution` | `Mapping::PhotoContributionsController` | `accept!` makes an undrawn topo in the area, ready for the workbench |
 | New crag | `CragSuggestion` (+ any photos and problems sent with it) | `Mapping::CragSuggestionsController` | `accept!` makes an **unpublished** area and files the photos and problems into it; the problems stay pending |
+| Guest article: a short text and a list of problems | `Article` + `ArticleEntry` | `/write/<token>` (`Writing::ArticlesController`), by invitation | See [Guest articles](#guest-articles) |
 | Request for help (admin-made) | `ContributionRequest` | admin | Listed on `/mapping` so visitors know where help is wanted; closed when a contribution for that problem is accepted |
 
 `Contribution`, `PhotoContribution` and `CragSuggestion` share the states
@@ -46,6 +47,24 @@ server already has is answered 201 without saving or emailing again, and a parti
 index on `contributions.client_key` stops two copies arriving together. See
 [offline.md](offline.md#reports-with-no-signal).
 
+### Guest articles
+
+A super admin invites a writer (Admin → Articles), which makes a private link. States:
+`draft` → `submitted` → `published`.
+
+- **The link is the key:** the token is looked up on every request, so switching a link off or
+  replacing it works at once. Its pages are `no-store` and `noindex`, skip the service worker,
+  and are kept out of Bugsnag and the audit log. Don't log or email it to anyone but the writer.
+- **No captcha here:** invisible_captcha's timestamp works once, which would break boxes that
+  save themselves. The link does that job, with a rate limit on saves.
+- **Only a draft can be changed by the writer.** Once it's sent in, what was reviewed is what
+  gets published. A signed-in super admin can edit in any state, on the same pages.
+- **Problems are links, not copies:** only public ones can be listed, and their names and grades
+  stay up to date. One hidden or deleted later drops out for readers (`Article#public_entries`),
+  but the writer's words are kept.
+- **Text is plain:** always show it with `simple_format(h(...))`. Photos are only ever shown as
+  variants, which strip EXIF (`VisitorPhoto`).
+
 ## Review (admin)
 
 Queues: **Admin → Contributions**, **Photo contributions** and **Crag suggestions**.
@@ -76,5 +95,5 @@ Queues: **Admin → Contributions**, **Photo contributions** and **Crag suggesti
 - An accept must stay atomic: wrap any new import step in the same transaction.
 - A declined email must never go to someone whose contribution is already on the site
   (that's why bulk close skips non-pending ones).
-- Any new public form needs invisible_captcha and a rack-attack throttle.
+- Any new public form needs invisible_captcha and a rack-attack throttle (not `/write/<token>`: see above).
 - Update this doc, and `docs/admin_guide.md` if admins see a difference, in the same change.

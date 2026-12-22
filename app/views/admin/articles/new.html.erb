@@ -1,0 +1,17 @@
+<div class="max-w-xl px-4 pt-4 sm:px-0">
+  <%= link_to "← Articles", admin_articles_path, class: "text-sm text-gray-500 hover:text-gray-700" %>
+  <h2 class="mt-2 text-2xl font-bold">Invite a writer</h2>
+  <p class="mt-1 text-sm text-gray-600">This makes a private link. Nothing is emailed: you send them the link yourself.</p>
+
+  <% if @article.errors.any? %>
+    <p class="mt-4 rounded bg-red-50 p-3 text-sm text-red-700"><%= @article.errors.full_messages.to_sentence %></p>
+  <% end %>
+
+  <%= form_with model: [ :admin, @article ], builder: ActionView::Helpers::FormBuilder, class: "mt-4 space-y-4 rounded-md bg-white p-4 shadow" do |form| %>
+    <% input = "mt-1 block w-full rounded-md border-gray-300 text-sm focus:border-granite focus:ring-granite" %>
+    <div><%= form.label :writer_name, "Writer's name", class: "text-sm font-medium" %><%= form.text_field :writer_name, required: true, maxlength: 100, class: input %></div>
+    <div><%= form.label :title, "Working title (optional; they can change it)", class: "text-sm font-medium" %><%= form.text_field :title, maxlength: 80, class: input %></div>
+    <div><%= form.label :writer_email, "Their email (optional; to hear when it's published)", class: "text-sm font-medium" %><%= form.email_field :writer_email, class: input %></div>
+    <button class="rounded-md bg-granite px-4 py-2 text-sm font-medium text-white hover:bg-granite-dark">Make the link</button>
+  <% end %>
+</div>
