@@ -13,7 +13,8 @@ have logins, and there are two roles.
 
 `AdminUser` is the object every check asks (`super_admin?`, `can_access_area?(slug)`,
 `accessible_area_slugs`, which is nil for "all"). `current_admin_user` builds it in
-`Admin::BaseController`.
+`Admin::BaseController`. Renaming a crag's slug updates every account that lists it
+(`Area#move_admin_access`); the credentials list has to be changed by hand.
 
 ## Logging in
 
@@ -53,6 +54,7 @@ not each action, so still guard every write.
 | Hidden thing | Rule | Where it's enforced |
 |---|---|---|
 | Unpublished area | Its pages, problem pages, mapping pages and offline download are a 404 unless an admin is signed in | `hide_unpublished_area(area)` in `ApplicationController` |
+| Unpublished area's old address | A 404 too: a redirect would show that it exists | `OldSlug.visible_record` |
 | Hidden problem or boulder | Left out of public lists, maps and counts | `Problem.shown`, `Boulder.shown` scopes |
 | Unpublished topo | Its photo isn't served publicly, and its lines don't appear | `Topo.published`, `Line.published` |
 | Map data and offline downloads | Published areas only, shown problems only | `MapDataController`, `Areas::OfflineDataController` |

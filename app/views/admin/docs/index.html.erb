@@ -243,10 +243,11 @@ systemctl --user status boolder-backup.timer</pre>
         <p class="font-medium text-gray-800">Creating an area <span class="text-xs font-normal text-gray-400">(super admin only)</span></p>
         <ol class="list-decimal list-inside space-y-1">
           <li>Go to <strong>Admin → Areas → New area</strong></li>
-          <li>Fill in <code class="bg-gray-100 px-1 rounded">name</code>, <code class="bg-gray-100 px-1 rounded">slug</code> (URL-friendly, e.g. <code class="bg-gray-100 px-1 rounded">bonehill-rocks</code>), descriptions</li>
+          <li>Fill in <code class="bg-gray-100 px-1 rounded">name</code>, <code class="bg-gray-100 px-1 rounded">slug</code> (the web address, e.g. <code class="bg-gray-100 px-1 rounded">bonehill-rocks</code>: lower-case letters, numbers and single dashes only, and not already in use), descriptions. Older slugs with capitals still work; the rule applies when a slug is new or changed</li>
           <li>Leave <strong>published</strong> unchecked until the area is ready. Until then its pages, problems and photos return "not found" to the public (even by guessing the address), while signed-in admins can still see them</li>
           <li>Add problems and boulders before publishing</li>
         </ol>
+        <p><strong>Changing an area's address (slug):</strong> links to the old address redirect to the new one once the area is published (crag groups do the same), and area admins keep their access. People who saved the area for offline keep the old copy without updates: they need to save it again and remove the old one in "My downloads".</p>
 
         <p class="font-medium text-gray-800">Tags</p>
         <p>Available: <code class="bg-gray-100 px-1 rounded">popular</code>, <code class="bg-gray-100 px-1 rounded">beginner_friendly</code>, <code class="bg-gray-100 px-1 rounded">family_friendly</code>, <code class="bg-gray-100 px-1 rounded">dry_fast</code></p>

@@ -90,6 +90,10 @@ Essentials failing (pages, style, TileJSON) aborts the save; single tiles failin
 **Removing** an area deletes only the URLs no other saved area lists. Shared files (the
 style, low-zoom tiles, app assets) stay.
 
+**Renaming an area's slug** leaves copies saved before it under the old slug and addresses. They
+still open offline, but no longer offer "Update", and the area shows as not saved under its new
+slug. Old addresses redirect when online (`OldSlugsController`). Nothing moves the saves across.
+
 ## When saved copies count as out of date
 
 `Area.offline_versions` fingerprints everything a save contains (problems, boulders, parking

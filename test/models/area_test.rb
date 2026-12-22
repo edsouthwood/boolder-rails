@@ -106,10 +106,35 @@ class AreaTest < ActiveSupport::TestCase
   end
 
   test "unique_slug_for avoids existing slugs, ignoring case" do
-    Area.create!(name: "New Crag", slug: "New-Crag")
+    Area.new(name: "New Crag", slug: "New-Crag").save!(validate: false) # older crags have capitals
     Area.create!(name: "New Crag 2", slug: "new-crag-2")
 
     assert_equal "new-crag-3", Area.unique_slug_for("New Crag")
     assert_equal "other-crag", Area.unique_slug_for("Other Crag")
+    assert_equal "levels-2", Area.unique_slug_for("Levels")
+    assert_equal "odd-name", Area.unique_slug_for("Odd_name")
+  end
+
+  test "new slugs must be tidy and unused" do
+    Area.new(name: "Holwell", slug: "HolwellTor").save!(validate: false)
+    errors = ->(slug) { Area.new(name: "X", slug: slug).tap(&:validate).errors[:slug].join }
+
+    [ "Hound Tor", "HoundTor", "hound_tor", "hound--tor", "-hound", "hound/tor", "hound-tor\n" ].each do |slug|
+      assert_includes errors.(slug), "lower-case", slug.inspect
+    end
+    assert_includes errors.("levels"), "another page"
+    assert_includes errors.("holwelltor"), "another crag"
+    assert_equal "can't be blank", errors.("")
+    assert_empty errors.("hound-tor-2")
+  end
+
+  test "an older slug with capitals can stay, but can't be changed to another bad one" do
+    area = Area.new(name: "Holwell", slug: "HolwellTor")
+    area.save!(validate: false)
+
+    assert area.update(name: "Holwell Tor")
+    assert_not area.update(slug: "Holwell Tor")
+    assert_equal "HolwellTor", area.to_param
+    assert area.update(slug: "holwelltor")
   end
 end
