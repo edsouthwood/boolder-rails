@@ -84,7 +84,7 @@
                 <canvas data-line-preview-target="canvas" class="absolute top-0 left-0 pointer-events-none rounded" style="width:100%;height:100%"></canvas>
               </div>
               <figcaption class="mt-1 text-xs text-gray-600">
-                <%= line.problem.name_with_fallback %><%= " (#{line.problem.grade})" if line.problem.grade.present? %>
+                <%= line.problem.name_with_fallback %><%= " (#{line.problem.grade_label})" if line.problem.grade.present? %>
                 · on <%= link_to "Topo ##{old.topo_id}", workbench_admin_topo_path(old.topo_id), class: "text-granite hover:underline" %>
                 <%= "· redrawn" if line.coordinates.present? %>
               </figcaption>
@@ -101,7 +101,7 @@
                 <canvas data-line-preview-target="canvas" class="absolute top-0 left-0 pointer-events-none rounded" style="width:100%;height:100%"></canvas>
               </div>
               <figcaption class="mt-1 text-xs text-gray-600">
-                <%= line.problem.name_with_fallback %><%= " (#{line.problem.grade})" if line.problem.grade.present? %>
+                <%= line.problem.name_with_fallback %><%= " (#{line.problem.grade_label})" if line.problem.grade.present? %>
                 · drawn by a contributor on their photo (<%= link_to "contribution ##{contribution.id}", edit_admin_contribution_path(contribution), class: "text-granite hover:underline" %>)
               </figcaption>
             </figure>
@@ -157,7 +157,7 @@
         <div class="flex gap-2">
           <input type="text" name="name" placeholder="Name" required data-topo-workbench-target="nameField"
                  class="min-w-0 flex-1 rounded-md border-gray-300 text-sm focus:border-granite focus:ring-granite">
-          <%= select_tag :grade, options_for_select(Problem::DISPLAY_GRADE_VALUES), include_blank: "Grade",
+          <%= select_tag :grade, options_for_select(grade_options), include_blank: "Grade",
                 data: { "topo-workbench-target": "gradeField" },
                 class: "w-24 rounded-md border-gray-300 text-sm focus:border-granite focus:ring-granite" %>
         </div>

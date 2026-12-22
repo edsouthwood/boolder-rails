@@ -44,7 +44,7 @@
               <td class="px-4 py-2"><%= check_box_tag "apply[]", problem.id, true, id: "apply-#{problem.id}" %></td>
               <td class="px-4 py-2">
                 <label for="apply-<%= problem.id %>"><%= problem.name_with_fallback %></label>
-                <span class="text-gray-500"><%= problem.grade %></span>
+                <span class="text-gray-500"><%= problem.grade_label %></span>
                 <%= link_to "##{problem.id}", admin_problem_path(problem), class: "block text-xs text-gray-500 hover:underline" %>
               </td>
               <td class="px-4 py-2 text-gray-500"><%= change.from.present? ? simple_format(h(change.from), {}, wrapper_tag: "div") : tag.em("none") %></td>

@@ -86,7 +86,7 @@
                     <li class="group flex items-center gap-1">
                       <%= problem.has_line ? "✓" : "·" %>
                       <%= link_to problem.name_with_fallback, admin_problem_path(problem), class: "hover:underline" %>
-                      <span class="text-gray-500"><%= problem.grade %></span>
+                      <span class="text-gray-500"><%= problem.grade_label %></span>
                       <%= button_to "Hide", visibility_admin_problem_path(problem), method: :patch, params: { hidden: "1", return_to: return_to },
                             form_class: "inline", title: "Leave it off the public site and this list until you bring it back",
                             class: "ml-1 text-xs text-gray-400 hover:text-red-600 hover:underline" %>
@@ -97,7 +97,7 @@
                     <li class="flex items-center gap-1 text-gray-400">
                       <span aria-hidden="true">–</span>
                       <%= link_to problem.name_with_fallback, admin_problem_path(problem), class: "line-through hover:underline" %>
-                      <span><%= problem.grade %></span>
+                      <span><%= problem.grade_label %></span>
                       <span class="text-xs">hidden</span>
                       <%= button_to "Show again", visibility_admin_problem_path(problem), method: :patch, params: { hidden: "0", return_to: return_to },
                             form_class: "inline", class: "ml-1 text-xs text-granite hover:underline" %>
@@ -174,14 +174,14 @@
     <ul class="mt-1 ml-4 text-gray-700">
       <% unassigned.each do |problem| %>
         <li class="flex items-center gap-1">
-          <%= link_to problem.name_with_fallback, admin_problem_path(problem), class: "hover:underline" %> <span class="text-gray-500"><%= problem.grade %></span>
+          <%= link_to problem.name_with_fallback, admin_problem_path(problem), class: "hover:underline" %> <span class="text-gray-500"><%= problem.grade_label %></span>
           <%= button_to "Hide", visibility_admin_problem_path(problem), method: :patch, params: { hidden: "1", return_to: return_to },
                 form_class: "inline", class: "ml-1 text-xs text-gray-400 hover:text-red-600 hover:underline" %>
         </li>
       <% end %>
       <% unassigned_hidden.each do |problem| %>
         <li class="flex items-center gap-1 text-gray-400">
-          <%= link_to problem.name_with_fallback, admin_problem_path(problem), class: "line-through hover:underline" %> <span><%= problem.grade %></span>
+          <%= link_to problem.name_with_fallback, admin_problem_path(problem), class: "line-through hover:underline" %> <span><%= problem.grade_label %></span>
           <span class="text-xs">hidden</span>
           <%= button_to "Show again", visibility_admin_problem_path(problem), method: :patch, params: { hidden: "0", return_to: return_to },
                 form_class: "inline", class: "ml-1 text-xs text-granite hover:underline" %>

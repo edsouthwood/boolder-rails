@@ -199,7 +199,7 @@ export default class extends Controller {
               ${escapeHtml(item.circuit_number) || "&nbsp;"}
             </span>
             <span class="ml-2">${escapeHtml(item.name)}</span>
-            <span class="ml-2 text-gray-400">${escapeHtml(item.grade)}</span>
+            <span class="ml-2 text-gray-400">${escapeHtml((item.grade || "").toUpperCase())}</span>
           </div>
           <span class="ml-2 text-gray-400 flex-shrink-0">${escapeHtml(item.area_name)}</span>
         </div>

@@ -1,5 +1,5 @@
 <% add_breadcrumb "Dartmoor", admin_areas_path %>
-<% add_breadcrumb "#{@area.name} ##{@area.id}", admin_area_problems_path(area_slug: @area.slug, circuit_id: "first") %>
+<% add_breadcrumb "#{@area.name} ##{@area.id}", admin_area_problems_path(area_slug: @area.to_param, circuit_id: "first") %>
 <% add_breadcrumb "Edit", nil, class: "active" %>
 <% area_toolbar @area %>
 

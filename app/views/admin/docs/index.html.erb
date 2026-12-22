@@ -243,10 +243,11 @@ systemctl --user status boolder-backup.timer</pre>
         <p class="font-medium text-gray-800">Creating an area <span class="text-xs font-normal text-gray-400">(super admin only)</span></p>
         <ol class="list-decimal list-inside space-y-1">
           <li>Go to <strong>Admin → Areas → New area</strong></li>
-          <li>Fill in <code class="bg-gray-100 px-1 rounded">name</code>, <code class="bg-gray-100 px-1 rounded">slug</code> (URL-friendly, e.g. <code class="bg-gray-100 px-1 rounded">bonehill-rocks</code>), descriptions</li>
+          <li>Fill in <code class="bg-gray-100 px-1 rounded">name</code>, <code class="bg-gray-100 px-1 rounded">slug</code> (the web address, e.g. <code class="bg-gray-100 px-1 rounded">bonehill-rocks</code>: lower-case letters, numbers and single dashes only, and not already in use), descriptions. Older slugs with capitals still work; the rule applies when a slug is new or changed</li>
           <li>Leave <strong>published</strong> unchecked until the area is ready. Until then its pages, problems and photos return "not found" to the public (even by guessing the address), while signed-in admins can still see them</li>
           <li>Add problems and boulders before publishing</li>
         </ol>
+        <p><strong>Changing an area's address (slug):</strong> links to the old address redirect to the new one once the area is published (crag groups do the same), and area admins keep their access. People who saved the area for offline keep the old copy without updates: they need to save it again and remove the old one in "My downloads".</p>
 
         <p class="font-medium text-gray-800">Tags</p>
         <p>Available: <code class="bg-gray-100 px-1 rounded">popular</code>, <code class="bg-gray-100 px-1 rounded">beginner_friendly</code>, <code class="bg-gray-100 px-1 rounded">family_friendly</code>, <code class="bg-gray-100 px-1 rounded">dry_fast</code></p>
@@ -270,8 +271,8 @@ systemctl --user status boolder-backup.timer</pre>
 
         <p class="font-medium text-gray-800">CSV format</p>
         <pre class="bg-gray-800 text-gray-100 text-xs rounded-md p-4 overflow-x-auto">name,grade,steepness,sit_start,lat,lon,image_filename,ukc_url,description
-Overhanging Scoop,5c,overhang,false,50.5712,-3.9341,scoop.jpg,,Classic line up the right side.
-Low Traverse,4a,wall,false,50.5715,-3.9345,,,
+Overhanging Scoop,6A,overhang,false,50.5712,-3.9341,scoop.jpg,,Classic line up the right side.
+Low Traverse,4+,wall,false,50.5715,-3.9345,,,
 Unnamed Slab,,slab,false,,,,</pre>
 
         <table class="min-w-full divide-y divide-gray-200 border border-gray-200 rounded-md overflow-hidden">
@@ -284,7 +285,7 @@ Unnamed Slab,,slab,false,,,,</pre>
           </thead>
           <tbody class="bg-white divide-y divide-gray-100 text-xs">
             <tr><td class="px-4 py-2 font-mono">name</td><td class="px-4 py-2">No</td><td class="px-4 py-2">Can be blank for unnamed problems</td></tr>
-            <tr><td class="px-4 py-2 font-mono">grade</td><td class="px-4 py-2">No</td><td class="px-4 py-2">Font grade: 4, 5, 5+, 6a, 6b+, 7a, etc.</td></tr>
+            <tr><td class="px-4 py-2 font-mono">grade</td><td class="px-4 py-2">No</td><td class="px-4 py-2">Font grade: 4, 5, 5+, 6A, 6B+, 7A, etc. Capitals or not, both work; the site always shows capitals</td></tr>
             <tr><td class="px-4 py-2 font-mono">steepness</td><td class="px-4 py-2 font-semibold text-red-600">Yes</td><td class="px-4 py-2">See valid values below</td></tr>
             <tr><td class="px-4 py-2 font-mono">sit_start</td><td class="px-4 py-2">No</td><td class="px-4 py-2"><code>true</code> or leave blank</td></tr>
             <tr><td class="px-4 py-2 font-mono">lat / lon</td><td class="px-4 py-2">No</td><td class="px-4 py-2">Decimal degrees, e.g. 50.5712 / -3.9341. Give both or neither; a row with only one, or with something that isn't a coordinate, is reported as an error</td></tr>
@@ -425,7 +426,7 @@ Unnamed Slab,,slab,false,,,,</pre>
         <pre class="bg-gray-800 text-gray-100 text-xs rounded-md p-4">Name_With_Underscores-grade.JPG
 
 # Examples:
-American_Squeeze_Job-7b+.JPG  →  "American Squeeze Job"  7b+
+American_Squeeze_Job-7b+.JPG  →  "American Squeeze Job"  7B+
 Walla_slab-5.JPG              →  "Walla slab"  5
 The_Blimp-5+.JPG              →  "The Blimp"  5+</pre>
 
@@ -864,7 +865,7 @@ rails import:problems FOLDER=/path/to/haytor</pre>
       <%= render "admin/docs/section_header", title: "Problems by Grade and Map Grade Filters" %>
       <div class="prose-content text-sm text-gray-700 space-y-4">
         <p><strong>Problems by grade</strong> (<%= link_to "/dartmoor/problems", problems_path, class: "text-blue-600 hover:underline" %>, linked from a card on the Dartmoor areas page) lists every published, located problem of one grade. Problems with a topo come first. The menu only offers grades that have problems.</p>
-        <p>Sub-6a grades are entered simplified (4, 4+). Older detailed grades still match: 4 covers 4a–4b and 4+ covers 4b+–4c+. The map's grade filters use the same grouping.</p>
+        <p>Sub-6a grades are entered simplified (4, 4+). Older detailed grades still match: 4 covers 4A–4B and 4+ covers 4B+–4C+. Grades always show with capitals (6A+), however they were typed. The map's grade filters use the same grouping.</p>
         <p><strong>Areas by level</strong> (<%= link_to "/dartmoor/levels", areas_levels_path, class: "text-blue-600 hover:underline" %>) lists each crag with its total and the number of problems at each level. Under <strong>What do you climb?</strong> visitors pick their levels and the crags with the most problems at those levels come first, showing "N at your level". The choice is remembered in their browser.</p>
       </div>
     </section>

@@ -37,7 +37,7 @@
             <span class="w-6 text-right font-bold tabular-nums"><%= @numbers[problem.id] %></span>
             <span class="flex-1 min-w-0">
               <span class="font-medium"><%= problem.name_with_fallback %></span>
-              <span class="ml-1 font-semibold"><%= problem.grade %></span>
+              <span class="ml-1 font-semibold"><%= problem.grade_label %></span>
               <% if problem.sit_start %><span class="ml-1 text-gray-500">sit start</span><% end %>
               <% if problem.description.present? %>
                 <span class="block text-gray-600"><%= problem.description.truncate(160) %></span>
@@ -65,7 +65,7 @@
           <% @without_topo.each do |problem| %>
             <tr class="align-top">
               <td class="py-1 pr-2 font-medium"><%= problem.name_with_fallback %></td>
-              <td class="py-1 pr-2 font-semibold whitespace-nowrap"><%= problem.grade %></td>
+              <td class="py-1 pr-2 font-semibold whitespace-nowrap"><%= problem.grade_label %></td>
               <td class="py-1 text-gray-600"><%= [ ("sit start" if problem.sit_start), problem.description.to_s.truncate(120).presence ].compact.join(" · ") %></td>
             </tr>
           <% end %>

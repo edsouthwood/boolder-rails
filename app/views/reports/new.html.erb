@@ -30,7 +30,7 @@
       <%= form.hidden_field :problem_id, data: { report_form_target: "problemId" } %>
       <p data-report-form-target="about" class="<%= "hidden" unless @contribution.problem %> mb-6 px-4 sm:px-0 text-sm text-gray-700">
         About: <span data-report-form-target="aboutName" class="font-medium"><%=
-          [ @contribution.problem&.name_with_fallback, @contribution.problem&.grade ].compact.join(" ") %></span>
+          [ @contribution.problem&.name_with_fallback, @contribution.problem&.grade_label ].compact.join(" ") %></span>
         <span data-report-form-target="aboutArea" class="text-gray-400"><%= @contribution.problem&.area&.name %></span>
       </p>
       <%= render "form", form: form %>

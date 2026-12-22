@@ -86,14 +86,14 @@
             <div class="">
               <label for="gradeMin" class="block text-sm font-medium text-gray-700"><%= t('views.map.filters.grade_min') %></label>
               <select data-mapbox-target="gradeMin" data-action="mapbox#didSelectGradeMin" id="gradeMin" name="gradeMin" class="mt-1 block w-full rounded-md border-gray-300 py-2 pl-3 pr-10 text-base focus:border-granite focus:outline-none focus:ring-granite sm:text-sm">
-                <%= options_for_select(Problem::DISPLAY_GRADE_VALUES, "4") %>
+                <%= options_for_select(grade_options, "4") %>
               </select>
             </div>
 
             <div>
               <label for="gradeMax" class="block text-sm font-medium text-gray-700"><%= t('views.map.filters.grade_max') %></label>
               <select data-mapbox-target="gradeMax" data-action="mapbox#didSelectGradeMax" id="gradeMax" name="gradeMax" class="mt-1 block w-full rounded-md border-gray-300 py-2 pl-3 pr-10 text-base focus:border-granite focus:outline-none focus:ring-granite sm:text-sm">
-                <%= options_for_select(Problem::DISPLAY_GRADE_VALUES, "5+") %>
+                <%= options_for_select(grade_options, "5+") %>
               </select>
             </div>
           </div>

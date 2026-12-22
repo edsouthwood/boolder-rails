@@ -41,7 +41,7 @@
       <div class="flex items-center">
         <span class="mr-2"><%= problem_circle_view(@problem) %></span>
         <h1 class="text-2xl font-bold"><%= @problem.name_with_fallback %></h1>
-        <span class="ml-2 text-gray-400 text-2xl font-bold"><%= @problem.grade %></span>
+        <span class="ml-2 text-gray-400 text-2xl font-bold"><%= @problem.grade_label %></span>
       </div>
     </div>
     <div class="my-1">
@@ -177,13 +177,13 @@
       <div class="mb-8 shadow overflow-hidden sm:rounded-md">
         <div class="px-4 py-5 bg-white sm:p-6">
           <p>
-            <div class="<%= 'font-bold' if parent.id == @problem.id %>"><%= link_to [parent.name_with_fallback, parent.grade].compact.join(" - "), admin_problem_path(parent) %></div>
+            <div class="<%= 'font-bold' if parent.id == @problem.id %>"><%= link_to [parent.name_with_fallback, parent.grade_label].compact.join(" - "), admin_problem_path(parent) %></div>
           </p>
           <p>
             <% parent.children.sort_by { |child| child.grade.to_s }.reverse.each do |child| %>
               <div class="flex ml-2">
                 <span>↳</span>
-                <div class="ml-2 <%= 'font-bold' if child.id == @problem.id %>"><%= link_to [child.name_with_fallback, child.grade].compact.join(" - "), admin_problem_path(child) %></div>
+                <div class="ml-2 <%= 'font-bold' if child.id == @problem.id %>"><%= link_to [child.name_with_fallback, child.grade_label].compact.join(" - "), admin_problem_path(child) %></div>
               </div>
             <% end %>
           </p>

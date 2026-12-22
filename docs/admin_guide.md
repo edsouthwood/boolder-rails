@@ -477,13 +477,20 @@ Positions outside Great Britain are refused wherever they're typed, pasted or im
 
 ### Creating an area (super admin only)
 1. Go to **Admin → Areas → New area**
-2. Fill in `name`, `slug` (URL-friendly, e.g. `bonehill-rocks`), `short_name`, priority, and descriptions
+2. Fill in `name`, `slug` (the web address, e.g. `bonehill-rocks`), `short_name`, priority, and descriptions. A slug can only use lower-case letters, numbers and single dashes, and can't be one already used by another crag, a crag group or another page. Older slugs with capitals still work; the rule applies when a slug is new or changed
 3. Leave `published` unchecked until the area is ready to go live
 4. Save — then add problems and boulders before publishing
 
 ### Editing an area
 - **Edit** — update name, descriptions, cover photo, tags, POI routes
 - **Delete** — permanently removes the area and all its problems, boulders, topos, and circuits (super admin only)
+
+### Changing an area's address
+Change `slug` on the edit screen. Links to the old address redirect to the new one (for published
+areas; crag groups do the same), and area admins keep their access. People who saved the area for
+offline keep the old copy, but it won't offer updates: they need to save the area again and remove
+the old one in "My downloads". `bin/rails slugs:tidy` (dry run unless `APPLY=1`) is the December
+2026 clean-up of run-together addresses such as `houndtor`.
 
 ### Publishing
 Toggle the `published` checkbox on the edit screen. Unpublished areas are hidden from the public map and API, and their pages, problem pages, mapping pages and offline download return "not found" to the public, even to someone who guesses the address. Signed-in admins still see them. Photos are only served publicly when the photo is published *and* its area is; admin pages load photos another way, so you can still work on an unpublished area.
@@ -525,8 +532,8 @@ The fastest way to add many problems to an area at once.
 
 ```csv
 name,grade,steepness,sit_start,lat,lon,image_filename,ukc_url,description
-Overhanging Scoop,5c,overhang,false,50.5712,-3.9341,scoop.jpg,,Classic line up the right side of the overhang.
-Low Traverse,4a,wall,false,50.5715,-3.9345,,,
+Overhanging Scoop,6A,overhang,false,50.5712,-3.9341,scoop.jpg,,Classic line up the right side of the overhang.
+Low Traverse,4+,wall,false,50.5715,-3.9345,,,
 Unnamed Slab,,slab,false,,,,
 ```
 
@@ -535,7 +542,7 @@ Unnamed Slab,,slab,false,,,,
 | Column | Required | Notes |
 |---|---|---|
 | `name` | No | Problem name. Can be blank for unnamed problems. |
-| `grade` | No | Font grade: `4`, `5`, `5+`, `6a`, `6b+`, `7a`, etc. |
+| `grade` | No | Font grade: `4`, `5`, `5+`, `6A`, `6B+`, `7A`, etc. Capitals or not, both work; the site always shows capitals |
 | `steepness` | **Yes** | See valid values below |
 | `sit_start` | No | `true` or leave blank |
 | `lat` | No | Decimal latitude (e.g. `50.5712`). Give both `lat` and `lon` or neither |
@@ -567,7 +574,7 @@ lines.
 
 Area tool bar **+ Add → Import problem list** (`/admin/areas/<slug>/problem-list`). Paste a list or
 choose a `.txt` file in this shape: each boulder's name on its own line, then its problems one
-per line, each starting with a tab, then the problem's name, a tab and its grade (`f6B`, `6b`,
+per line, each starting with a tab, then the problem's name, a tab and its grade (`f6B`, `6B`, `6b`,
 `f4+` and `5` all work):
 
 ```
@@ -888,7 +895,7 @@ Name_With_Underscores-grade.JPG
 ```
 
 Examples:
-- `American_Squeeze_Job-7b+.JPG` → name: "American Squeeze Job", grade: "7b+"
+- `American_Squeeze_Job-7b+.JPG` → name: "American Squeeze Job", grade: 7B+ (`7B+` in the file name works too)
 - `Walla_slab-5.JPG` → name: "Walla slab", grade: "5"
 - `The_Blimp-5+.JPG` → name: "The Blimp", grade: "5+"
 
@@ -1910,7 +1917,7 @@ fallback page rather than erroring.
 
 **Problems by grade** (`/dartmoor/problems`, linked from a card on the Dartmoor areas page) lists every published problem of one grade across all areas. Problems with a topo photo come first, then by area and name. The menu only offers grades that have problems, with a count for each. Problems need a location on the map to appear.
 
-Grades below 6a are entered in simplified form (`4`, `4+`). Older detailed grades still match: `4` covers 4a to 4b, and `4+` covers 4b+ to 4c+. The same grouping drives the map's grade filters (level buttons and the custom min–max range), so no problems are left out.
+Grades always show with capitals (`6A+`), however they were typed. Grades below 6A are entered in simplified form (`4`, `4+`). Older detailed grades still match: `4` covers 4A to 4B, and `4+` covers 4B+ to 4C+. The same grouping drives the map's grade filters (level buttons and the custom min–max range), so no problems are left out.
 
 **Areas by level** (`/dartmoor/levels`) lists every published crag with its total and the
 number of problems at each level (1–8, blank for none). Under **What do you climb?** a visitor

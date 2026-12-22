@@ -135,6 +135,13 @@ Rails.application.routes.draw do
 
   resources :reports
 
+  # A renamed crag's or group's old address, on any of its public pages: before the routes
+  # below, which would find nothing there
+  old_slug = ->(req) { OldSlug.visible_record(req.path_parameters[:slug]).present? }
+  { "/dartmoor" => "/dartmoor/:slug(/*rest)", "/map" => "/map/:slug", "/mapping/map" => "/mapping/map/:slug" }.each do |prefix, path|
+    get path, to: "old_slugs#show", format: false, defaults: { prefix: prefix }, constraints: old_slug
+  end
+
   namespace :mapping do
     resources :problems, only: [ :show, :index ]
     resources :contributions, only: [ :show, :new, :create ]
