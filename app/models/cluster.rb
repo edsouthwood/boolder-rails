@@ -10,11 +10,15 @@ class Cluster < ApplicationRecord
   # Paths under /dartmoor that aren't a crag or a group
   RESERVED_SLUGS = %w[circuits problems levels].freeze
 
+  # What an address may look like (Area uses these too)
+  SLUG_FORMAT = /\A[a-z0-9]+(-[a-z0-9]+)*\z/
+  SLUG_FORMAT_MESSAGE = "can only use lower-case letters, numbers and single dashes"
+
   normalizes :name, :description, with: ->(s) { s.strip.presence }
   normalizes :slug, with: ->(s) { s.strip.downcase.presence }
 
   validates :name, presence: true
-  validates :slug, presence: true, uniqueness: true, format: { with: /\A[a-z0-9]+(-[a-z0-9]+)*\z/, message: "can only use lower-case letters, numbers and single dashes" }
+  validates :slug, presence: true, uniqueness: true, format: { with: SLUG_FORMAT, message: SLUG_FORMAT_MESSAGE }
   validates :slug, exclusion: { in: RESERVED_SLUGS, message: "is used by another page" }
   validate :slug_not_used_by_an_area
 

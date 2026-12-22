@@ -26,6 +26,13 @@ class Area < ApplicationRecord
 
   validates :tags, array: { inclusion: { in: %w[popular beginner_friendly family_friendly dry_fast sheltered sensitive_access remote] } }
   validates :slug, presence: true
+  # Only checked when the slug changes: some older crags have capitals (HolwellTor), and those
+  # must stay editable without changing their address
+  with_options if: :will_save_change_to_slug?, allow_blank: true do
+    validates :slug, format: { with: Cluster::SLUG_FORMAT, message: Cluster::SLUG_FORMAT_MESSAGE }
+    validates :slug, exclusion: { in: Cluster::RESERVED_SLUGS, message: "is used by another page" }
+    validates :slug, uniqueness: { case_sensitive: false, message: "is already another crag's address" }
+  end
   validate :slug_not_used_by_a_group, if: :will_save_change_to_slug?
 
   # Cache key for things built from the area's problems (grade chart, level squares): adding,
@@ -48,8 +55,9 @@ class Area < ApplicationRecord
     where(id: ids).sort_by { |a| ids.index(a.id) }
   end
 
+  # The saved slug, so a form re-shown after a rejected new slug still posts to this area
   def to_param
-    slug
+    persisted? ? slug_in_database : slug
   end
 
   def name_debug
@@ -89,9 +97,9 @@ class Area < ApplicationRecord
 
   # A slug for a new area that doesn't clash with an existing one ("new-crag", "new-crag-2", …).
   def self.unique_slug_for(name)
-    base = name.to_s.parameterize.presence || "area"
+    base = name.to_s.tr("_", " ").parameterize.presence || "area"
     pattern = "#{sanitize_sql_like(base.downcase)}%"
-    taken = (where("LOWER(slug) LIKE ?", pattern).pluck(:slug) + Cluster.where("slug LIKE ?", pattern).pluck(:slug)).map(&:downcase)
+    taken = (where("LOWER(slug) LIKE ?", pattern).pluck(:slug) + Cluster.where("slug LIKE ?", pattern).pluck(:slug)).map(&:downcase) + Cluster::RESERVED_SLUGS
     return base unless taken.include?(base)
 
     (2..).each { |n| return "#{base}-#{n}" unless taken.include?("#{base}-#{n}") }

@@ -22,9 +22,9 @@
     <details class="relative" data-controller="dismiss">
       <summary class="list-none cursor-pointer select-none px-3 py-1.5 rounded-md bg-granite text-white text-sm font-medium hover:bg-granite-dark [&::-webkit-details-marker]:hidden">+ Add</summary>
       <div class="absolute right-0 z-50 mt-2 w-52 rounded-md shadow-lg bg-white ring-1 ring-black/5 py-1" role="menu">
-        <%= link_to "Upload photos", new_admin_area_photo_path(area_slug: area.slug), class: "block px-4 py-2 text-sm text-gray-700 hover:bg-gray-100", role: "menuitem" %>
-        <%= link_to "Import problem list", admin_area_problem_list_path(area_slug: area.slug), class: "block px-4 py-2 text-sm text-gray-700 hover:bg-gray-100", role: "menuitem" %>
-        <%= link_to "Descriptions spreadsheet", admin_area_problem_descriptions_path(area_slug: area.slug), class: "block px-4 py-2 text-sm text-gray-700 hover:bg-gray-100", role: "menuitem" %>
+        <%= link_to "Upload photos", new_admin_area_photo_path(area_slug: area.to_param), class: "block px-4 py-2 text-sm text-gray-700 hover:bg-gray-100", role: "menuitem" %>
+        <%= link_to "Import problem list", admin_area_problem_list_path(area_slug: area.to_param), class: "block px-4 py-2 text-sm text-gray-700 hover:bg-gray-100", role: "menuitem" %>
+        <%= link_to "Descriptions spreadsheet", admin_area_problem_descriptions_path(area_slug: area.to_param), class: "block px-4 py-2 text-sm text-gray-700 hover:bg-gray-100", role: "menuitem" %>
         <%= link_to "New problem", new_admin_problem_path(area_id: area.id), class: "block px-4 py-2 text-sm text-gray-700 hover:bg-gray-100", role: "menuitem" %>
       </div>
     </details>

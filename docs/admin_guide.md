@@ -472,7 +472,7 @@ The **Areas** list has the same shortcuts in its **Tools** column (Boulders, Pho
 
 ### Creating an area (super admin only)
 1. Go to **Admin → Areas → New area**
-2. Fill in `name`, `slug` (URL-friendly, e.g. `bonehill-rocks`), `short_name`, priority, and descriptions
+2. Fill in `name`, `slug` (the web address, e.g. `bonehill-rocks`), `short_name`, priority, and descriptions. A slug can only use lower-case letters, numbers and single dashes, and can't be one already used by another crag, a crag group or another page. Older slugs with capitals still work; the rule applies when a slug is new or changed
 3. Leave `published` unchecked until the area is ready to go live
 4. Save — then add problems and boulders before publishing
 
