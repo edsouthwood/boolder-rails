@@ -470,6 +470,11 @@ Every admin page for an area has a tool bar under the breadcrumbs:
 
 The **Areas** list has the same shortcuts in its **Tools** column (Boulders, Photos, Map, with the photo and map counts). Photos opens on "Photos to draw" when there are any.
 
+### Locations that look wrong {#location-check}
+A red **Locations** tab appears on the tool bar (and in the Areas list's Tools column) only when a problem or boulder in the crag is more than 1.5 km from the middle of everything else mapped there, or outside Great Britain. Each row says how far off it is and where the position came from: placed by hand, estimated from its boulder, or estimated from a photo (whose GPS may be off). **Fix position** opens the problem's edit page: correct the latitude and longitude, or clear both to put it back on the Map tab's "to place" list. Boulders open in the outline editor. A crag needs at least 3 mapped things before anything can be "far" from it. An outlying boulder that really is that far away just stays on the list.
+
+Positions outside Great Britain are refused wherever they're typed, pasted or imported, with a hint when latitude and longitude look swapped or the minus sign is missing (e.g. `50.60, -3.67`). Map points imports list such pins as skipped; a visitor's photo whose GPS is outside Great Britain is still sent, without the position.
+
 ### Creating an area (super admin only)
 1. Go to **Admin → Areas → New area**
 2. Fill in `name`, `slug` (URL-friendly, e.g. `bonehill-rocks`), `short_name`, priority, and descriptions

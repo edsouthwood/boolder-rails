@@ -30,6 +30,7 @@ Rails.application.routes.draw do
       resources :topos,    only: :index
       resources :photos,   only: [ :new, :create ]
       get  "map-editor",     to: "problems#map_editor",   as: :map_editor
+      get  "location-check", to: "location_checks#show",  as: :location_check
       get  "boulder-editor", to: "boulders#editor",       as: :boulder_editor
       post "boulders",       to: "boulders#create",       as: :boulders
       post "boulders/placeholders", to: "boulders#placeholders", as: :boulder_placeholders

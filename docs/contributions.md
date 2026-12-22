@@ -26,6 +26,11 @@ contribute. Nothing a visitor sends changes the public site until an admin accep
 - **Areas:** only a published area can be named by id. An unknown crag goes in `area_name`.
 - **Photos:** a visitor's photos from the last day are offered again (`RECENT_PHOTOS`), so
   several problems on one face land on one topo. Variants strip EXIF before display.
+- **Positions** must be in Great Britain (`GreatBritain`, `InGreatBritainValidator`): a typed
+  one outside is refused with a swap/minus-sign hint. A boulder photo's GPS outside it is
+  dropped and the photo kept (`Mapping::PhotoContributionsController#assign_position`), so the
+  visitor doesn't redo the single-use captcha. Nearer misses go on the admin Locations tab
+  (`LocationCheck`).
 - **Emails on submit:** staff get a "new contribution" email (`ContributeMailer`,
   `PhotoContributionMailer`, `CragSuggestionMailer`); the visitor gets an acknowledgement if
   they gave an email (not for reports). Problems sent with a crag suggestion are covered by the crag's emails.
@@ -51,7 +56,8 @@ Queues: **Admin → Contributions**, **Photo contributions** and **Crag suggesti
   [permissions.md](permissions.md).
 - **Accepting a problem contribution** (`Admin::ContributionsController#update`, pending →
   accepted) runs inside one transaction, so a failure leaves nothing half-applied:
-  1. `ContributionImporter#import!` sets the problem's GPS (if `apply_gps`), then puts the
+  1. `ContributionImporter#import!` sets the problem's GPS (if `apply_gps`, and only if it's in
+     Great Britain: older contributions may hold a bad fix), then puts the
      line on a topo (if `apply_photo`). First match wins: the photo the admin picked
      (`merge_topo`, which gets an undrawn line to redraw there), the photo the visitor drew
      on, a topo with the very same file, or a new topo from the photo.

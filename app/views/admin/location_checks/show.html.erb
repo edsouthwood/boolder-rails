@@ -1,0 +1,60 @@
+<% add_breadcrumb "Dartmoor", admin_areas_path %>
+<% add_breadcrumb @area.name, admin_area_problems_path(area_slug: @area.slug, circuit_id: "first") %>
+<% add_breadcrumb "Locations", nil, class: "active" %>
+<% area_toolbar @area, :locations %>
+
+<h1 class="my-3">Locations that look wrong at <%= @area.name %></h1>
+
+<p class="text-sm text-gray-600 max-w-3xl mb-4">
+  Problems and boulders more than <%= number_with_delimiter(LocationCheck::MAX_METRES) %> m from the middle of
+  everything else mapped at this crag, or outside Great Britain. Usually it's a photo whose GPS was off, a figure
+  typed wrong, or a pin on the wrong tor. Some are right (an outlying boulder): those stay on this list, which is fine.
+</p>
+
+<% if @suspects.empty? %>
+  <p class="text-gray-500">Nothing looks out of place.</p>
+<% else %>
+  <div class="bg-white shadow sm:rounded-lg divide-y divide-gray-200 max-w-3xl">
+    <% @suspects.each do |suspect| %>
+      <% record = suspect.record %>
+      <div class="flex items-center gap-4 px-4 py-3">
+        <div class="flex-1 min-w-0">
+          <div class="font-semibold text-gray-900">
+            <%= suspect.kind %>: <%= suspect.problem? ? (record.name.presence || "##{record.id}") : record.display_name %>
+            <% if suspect.problem? && record.hidden? %><span class="text-xs font-normal text-gray-500">(hidden)</span><% end %>
+          </div>
+          <div class="text-sm text-gray-500">
+            <% if suspect.outside_gb %>
+              <span class="text-red-700">Outside Great Britain</span>
+            <% else %>
+              <%= number_with_precision(suspect.metres / 1000.0, precision: 1) %> km from the rest of the crag
+            <% end %>
+            <% if suspect.problem? %>
+              ·
+              <% if suspect.estimated? %>
+                <% boulder = record.boulder %>
+                <% if boulder && (boulder.placed? || boulder.location) %>
+                  estimated from boulder <%= boulder.display_name %>'s position
+                <% else %>
+                  estimated from a photo (its GPS may be off)
+                <% end %>
+              <% else %>
+                placed by hand
+              <% end %>
+            <% else %>
+              · <%= record.placed? ? "outline" : "map pin" %>
+            <% end %>
+          </div>
+        </div>
+        <% if suspect.problem? %>
+          <%= link_to "Fix position", edit_admin_problem_path(record), class: "text-granite font-semibold text-sm" %>
+        <% else %>
+          <%= link_to "Open in outline editor", admin_area_boulder_editor_path(area_slug: @area.slug, boulder: record.id), class: "text-granite font-semibold text-sm" %>
+        <% end %>
+      </div>
+    <% end %>
+  </div>
+  <p class="text-sm text-gray-500 mt-3 max-w-3xl">
+    For an estimate, clearing the problem's latitude and longitude puts it back on the Map tab's "to place" list.
+  </p>
+<% end %>

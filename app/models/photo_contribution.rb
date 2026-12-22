@@ -42,6 +42,7 @@ class PhotoContribution < ApplicationRecord
   validates :area, presence: true, unless: :crag_suggestion
   validates :photo, presence: true, on: :create
   validates :location_source, inclusion: { in: LOCATION_SOURCES }, allow_nil: true
+  validates :location, in_great_britain: true
   validates :heading, numericality: { in: 0..360 }, allow_nil: true
   validates :contributor_name, length: { maximum: 100 }
   validates :contributor_email, format: { with: URI::MailTo::EMAIL_REGEXP }, allow_blank: true

@@ -251,7 +251,7 @@ class Topo < ApplicationRecord
     return false if problem.location.present?
 
     point = estimated_location_for(problem)
-    point.present? && problem.update(location: point, location_estimated: true)
+    point.present? && GreatBritain.covers_geometry?(point) && problem.update(location: point, location_estimated: true)
   end
 
   # Where a problem drawn on this photo goes when it has no location yet, so it can be

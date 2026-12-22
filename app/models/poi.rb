@@ -11,6 +11,7 @@ class Poi < ApplicationRecord
 
   validates :poi_type, inclusion: { in: TYPE_VALUES }
   validates :name, :location, presence: true
+  validates :location, in_great_britain: true
 
   # Parking within `metres` of a crag's middle, nearest first, for picking an existing spot
   def self.near_area(area, metres: 2000)

@@ -103,6 +103,8 @@ class MapPointsImport
         skipped << Skipped.new(folder: folder_name, text: name, reason: "not a single point (a line or a shape)")
       elsif coordinates.size > 1 || lat.nil? || lon.nil? || lat.abs > 90 || lon.abs > 180
         skipped << Skipped.new(folder: folder_name, text: name, reason: "coordinates aren't a single point")
+      elsif !GreatBritain.cover?(lat, lon)
+        skipped << Skipped.new(folder: folder_name, text: name, reason: "outside Great Britain (#{lat}, #{lon})")
       else
         folder = folders[folder_name] ||= Folder.new(key: "f#{folders.size}", name: folder_name, points: [])
         folder.points << Point.new(key: "p#{index}", name: name,
@@ -140,6 +142,8 @@ class MapPointsImport
       name = nil
       if point_name.blank?
         skipped << Skipped.new(folder: LIST_FOLDER, text: line, reason: "position without a name")
+      elsif !GreatBritain.cover?(found.lat, found.lon)
+        skipped << Skipped.new(folder: LIST_FOLDER, text: line, reason: "outside Great Britain")
       else
         points << Point.new(key: "p#{index}", name: point_name, description: nil, lat: found.lat, lon: found.lon)
       end

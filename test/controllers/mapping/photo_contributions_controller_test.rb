@@ -89,6 +89,14 @@ class Mapping::PhotoContributionsControllerTest < ActionDispatch::IntegrationTes
     assert_equal "The Egg", response.parsed_body["boulder"]
   end
 
+  test "GPS outside Great Britain is dropped, and the photo still sent" do
+    egg = @area.boulders.create!(name: "The Egg")
+    upload(page_fields, "photo_contribution[boulder_id]" => egg.id.to_s, lat: "-3.9", lon: "50.6002")
+
+    assert_response :created
+    assert_nil PhotoContribution.last.location
+  end
+
   test "a boulder in an unpublished area can't be chosen" do
     hidden = Area.create!(name: "Hidden Tor", slug: "hidden-tor", published: false)
     secret = hidden.boulders.create!(name: "Secret Block")

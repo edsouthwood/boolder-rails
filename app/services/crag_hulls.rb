@@ -15,8 +15,9 @@ class CragHulls
   CONCAVITY = 0.5
   SIMPLIFY_M = 3
   # Points outside Great Britain (lat/lon typed the wrong way round, a stray GPS fix) are
-  # left out: one of them would stretch the hull across continents. W, S, E, N
-  GB_BOX = [ -8.7, 49.8, 2.0, 60.9 ].freeze
+  # left out: one of them would stretch the hull across continents. Saving one is refused
+  # now (InGreatBritainValidator), so this only guards against rows from before that.
+  GB_BOX = GreatBritain::BOX
 
   # area_id => { geometry: RGeo (lon/lat), diameter_m: }
   def self.crags(area_ids)

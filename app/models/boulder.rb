@@ -7,6 +7,7 @@ class Boulder < ApplicationRecord
   has_many :problems, dependent: :nullify
 
   normalizes :name, with: ->(s) { s.squish.presence }
+  validates :polygon, :location, in_great_britain: true
   validates :name, uniqueness: { scope: :area_id, case_sensitive: false }, allow_nil: true
 
   # A boulder can exist before it's drawn (a name from a problem list); only placed ones
@@ -108,7 +109,7 @@ class Boulder < ApplicationRecord
     return false if problem.location.present? || problem.boulder_id != id
 
     point = estimated_location_for(problem, cursor: cursor)
-    point.present? && problem.update(location: point, location_estimated: true)
+    point.present? && GreatBritain.covers_geometry?(point) && problem.update(location: point, location_estimated: true)
   end
 
   # Where a problem on this boulder goes when nothing better (a photo) says: on the outline

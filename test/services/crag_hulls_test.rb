@@ -50,8 +50,9 @@ class CragHullsTest < ActiveSupport::TestCase
 
   test "points outside Great Britain (lat and lon swapped) don't shape the hull" do
     boulder_at(0)
-    @area.problems.create!(name: "Swapped", steepness: "wall", lat: LON, lon: LAT)
-    @area.problems.create!(name: "Stray GPS", steepness: "wall", lat: 23.3, lon: 11.4)
+    # Saving these is refused now; rows from before that may still exist
+    @area.problems.create!(name: "Swapped", steepness: "wall").update_column(:location, FACTORY.point(LAT, LON))
+    @area.problems.create!(name: "Stray GPS", steepness: "wall").update_column(:location, FACTORY.point(11.4, 23.3))
     assert hull[:diameter_m] < 120
   end
 

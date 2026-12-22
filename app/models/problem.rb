@@ -21,6 +21,7 @@ class Problem < ApplicationRecord
   before_save :fill_boulder_from_location, if: -> { boulder_id.nil? && location.present? && will_save_change_to_location? }
   validate :boulder_in_same_area
   validate :location_input_valid
+  validates :location, in_great_britain: true
 
   # Moving a problem any other way (dragged on the map, typed in, from a contribution)
   # places it by hand, so it's no longer an estimate (see Topo#estimate_location!)
