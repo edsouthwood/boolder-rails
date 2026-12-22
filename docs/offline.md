@@ -55,6 +55,7 @@ pages the phone merely visited. So:
 In order (first match wins), GET only:
 
 1. `/admin` and `/<locale>/admin`: not intercepted (online-only; basic auth must reach the browser).
+   Nor is `/write/*` (a guest's article draft): an old cached draft would look like lost work.
 2. `?sw-bypass=`: not intercepted. Downloads and the report queue use it to get a fresh copy.
 3. OpenFreeMap and CDN hosts (`MAP_ASSET_HOSTS`): cache-first into `map-v1`.
 4. Other hosts: not intercepted.

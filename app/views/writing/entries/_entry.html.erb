@@ -1,0 +1,36 @@
+<% button = "min-h-[44px] min-w-[44px] rounded-lg px-3 text-sm font-medium text-granite ring-1 ring-inset ring-gray-300 hover:bg-ground disabled:opacity-30" %>
+<li class="rounded-xl bg-white p-4 shadow-sm ring-1 ring-gray-900/5 sm:p-6" data-article-editor-target="entry"
+    data-problem-id="<%= entry.problem_id %>" data-save-url="<%= writing_entry_path(entry.article.token, entry) %>" data-param="article_entry">
+  <div class="flex items-start gap-3">
+    <span class="text-2xl font-extrabold text-muted" data-number></span>
+    <div class="min-w-0 flex-1">
+      <% if entry.public? %>
+        <p class="text-lg font-bold text-granite"><%= entry.problem.name_with_fallback %> <span class="text-muted"><%= entry.problem.grade_label %></span></p>
+        <p class="text-sm text-muted"><%= entry.problem.area.name %></p>
+      <% else %>
+        <p class="text-lg font-bold text-red-700">This problem is no longer on the site</p>
+        <p class="text-sm text-muted">Remove it from your list, or ask us about it in the note at the bottom.</p>
+      <% end %>
+    </div>
+  </div>
+
+  <div class="mt-4 space-y-5">
+    <%= writing_box entry, :reason, label: "Why is it on the list?", hint: "What makes it special? Any tips?", rows: 5,
+                    placeholder: "The grade assumes you find the heel." %>
+    <%= render "writing/articles/photo", photo: entry.photo, label: "Your photo (optional)", alt: "Your photo of this problem",
+          hint: entry.public? && entry.problem.lines.published.any? ? "Someone climbing it, say. Its topo is shown as well." : "We have no topo for this one, so a photo helps." %>
+    <details <%= "open" if entry.photo.attached? || entry.caption || entry.photo_credit %>>
+      <summary class="cursor-pointer text-sm text-granite underline">Caption and photographer</summary>
+      <div class="mt-3 grid gap-4 sm:grid-cols-2">
+        <%= writing_box entry, :caption, label: "Caption" %>
+        <%= writing_box entry, :photo_credit, label: "Who took it?" %>
+      </div>
+    </details>
+  </div>
+
+  <div class="mt-5 flex flex-wrap items-center gap-2 border-t border-line pt-4">
+    <button type="button" class="<%= button %>" data-up data-action="article-editor#move" data-article-editor-direction-param="-1">↑ Up</button>
+    <button type="button" class="<%= button %>" data-down data-action="article-editor#move" data-article-editor-direction-param="1">↓ Down</button>
+    <button type="button" class="ml-auto min-h-[44px] text-sm text-red-700 underline" data-action="article-editor#remove">Remove</button>
+  </div>
+</li>

@@ -203,6 +203,10 @@ self.addEventListener('fetch', event => {
   // these navigations natively.
   if (url.pathname.startsWith('/admin') || /^\/[a-z]{2}\/admin(\/|$)/.test(url.pathname)) return
 
+  // A guest's article draft: always online. The 3.5s timeout could otherwise show an old
+  // copy of the draft, which looks like lost work.
+  if (url.pathname.startsWith('/write/')) return
+
   // Escape hatch for the download controller: fetch a genuinely fresh copy,
   // bypassing both this worker's caches and (via the unique param value) the
   // HTTP cache. Nothing is stored under the busted URL.

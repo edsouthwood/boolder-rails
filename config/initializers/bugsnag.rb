@@ -16,4 +16,10 @@ Bugsnag.configure do |config|
   # in the user id, the request tab's clientIp, and Caddy's forwarding headers.
   config.redacted_keys.merge([ "clientIp", /\Ax-(forwarded-for|real-ip)\z/i ])
   config.add_on_error(proc { |report| report.user.delete("id") })
+
+  # A guest writer's private link (/write/<token>) is their only key: keep it out of reports
+  config.add_on_error(proc { |report|
+    request = report.meta_data[:request]
+    request&.each { |key, value| request[key] = value.gsub(%r{/write/[^/?\s"]+}, "/write/[FILTERED]") if value.is_a?(String) }
+  })
 end

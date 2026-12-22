@@ -1,0 +1,8 @@
+<%= render "head", title: "Preview" %>
+<div class="sticky top-0 z-40 border-b border-line bg-amber-50 px-4 py-2 text-sm text-amber-900">
+  <div class="mx-auto flex max-w-3xl items-center justify-between gap-3">
+    <span>Preview: only people with this link can see it.</span>
+    <%= link_to(editable? ? "Back to writing" : "Back", writing_path(@article.token), class: "flex min-h-[44px] shrink-0 items-center font-semibold underline") %>
+  </div>
+</div>
+<%= render "articles/article", article: @article %>

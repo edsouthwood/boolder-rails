@@ -2,7 +2,8 @@
     Browser API keys are public by design: they're visible in every page. The Rails
     side uses a separate key from credentials (config/initializers/bugsnag.rb).
     Offline (see app/views/pwa/service-worker.js.erb) the script doesn't load, hence the guard. %>
-<% if Rails.env.production? %>
+<%# Not on a guest's writing page: its address is the private link, and reports carry the address. %>
+<% if Rails.env.production? && !controller_path.start_with?("writing/") %>
   <script src="https://d2wy8f7a9ursnm.cloudfront.net/v8/bugsnag.min.js"></script>
   <%= javascript_tag nonce: true do %>
     if (window.Bugsnag && !window.Bugsnag.isStarted()) {

@@ -1,0 +1,53 @@
+<% button = "rounded-md bg-white px-3 py-2 text-sm font-medium text-gray-700 ring-1 ring-inset ring-gray-300 hover:bg-gray-50" %>
+<div class="px-4 pt-4 sm:px-0">
+  <%= link_to "← Articles", admin_articles_path, class: "text-sm text-gray-500 hover:text-gray-700" %>
+  <h2 class="mt-2 text-2xl font-bold"><%= @article.display_title %></h2>
+  <p class="text-sm text-gray-500">
+    <%= @article.writer_name %><% if @article.writer_email.present? %> · <%= @article.writer_email %><% end %>
+    · <span class="font-medium"><%= @article.state %></span><% if @article.submitted_at %> · sent in <%= time_ago_in_words(@article.submitted_at) %> ago<% end %>
+  </p>
+</div>
+
+<div class="mt-4 max-w-3xl space-y-6">
+  <section class="space-y-3 rounded-md bg-white p-4 text-sm shadow">
+    <h3 class="font-semibold text-gray-900">Private writing link</h3>
+    <% if @article.link_enabled? %>
+      <div class="flex gap-2" data-controller="copy">
+        <input type="text" readonly aria-label="Private writing link" value="<%= writing_url(@article.token) %>" data-copy-target="source" class="min-w-0 flex-1 rounded-md border-gray-300 text-sm">
+        <button type="button" class="<%= button %>" data-action="copy#copy" data-copy-target="button">Copy</button>
+      </div>
+      <p class="text-gray-500">Anyone with this link can edit the draft, so send it only to <%= @article.writer_name %>.</p>
+    <% else %>
+      <p class="text-gray-500">Switched off. Nobody can open the article with it.</p>
+    <% end %>
+    <div class="flex flex-wrap gap-2">
+      <%= button_to @article.link_enabled? ? "Switch off" : "Switch on", switch_link_admin_article_path(@article), method: :patch, class: button %>
+      <%= button_to "Replace with a new link", replace_link_admin_article_path(@article), class: button, form: { data: { turbo_confirm: "The old link will stop working. Make a new one?" } } %>
+    </div>
+  </section>
+
+  <section class="space-y-3 rounded-md bg-white p-4 text-sm shadow">
+    <h3 class="font-semibold text-gray-900">The article</h3>
+    <% if (missing = @article.missing_parts).any? %>
+      <div>
+        <p class="text-gray-500">Still to do:</p>
+        <ul class="list-disc pl-5 text-gray-700"><% missing.each do |part| %><li><%= part %></li><% end %></ul>
+      </div>
+    <% end %>
+    <% if @article.writer_note.present? %>
+      <div>
+        <p class="font-medium text-gray-900">Note from the writer</p>
+        <p class="whitespace-pre-line rounded bg-gray-50 p-2 text-gray-700"><%= @article.writer_note %></p>
+      </div>
+    <% end %>
+    <div class="flex flex-wrap gap-2">
+      <%= link_to "Preview", writing_preview_path(@article.token), target: "_blank", class: button %>
+      <%= link_to "Edit", writing_path(@article.token), target: "_blank", class: button %>
+    </div>
+  </section>
+
+  <% unless @article.published? %>
+    <%= button_to "Delete this article", admin_article_path(@article), method: :delete, class: "text-sm text-red-700 underline",
+          form: { data: { turbo_confirm: "Delete this article and everything written in it? This can't be undone." } } %>
+  <% end %>
+</div>

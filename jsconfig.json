@@ -11,7 +11,8 @@
       "offline_reports": ["./app/javascript/offline_reports.js"],
       "map_layers": ["./app/javascript/map_layers.js"],
       "outline_tracing": ["./app/javascript/outline_tracing.js"],
-      "approach_path": ["./app/javascript/approach_path.js"]
+      "approach_path": ["./app/javascript/approach_path.js"],
+      "article_editor": ["./app/javascript/article_editor.js"]
     }
   },
   "exclude": ["node_modules", "vendor", "public", "tmp"]

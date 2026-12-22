@@ -2,11 +2,8 @@
 # its photo onto a new, undrawn topo in the area (the same as a photo inbox upload), ready
 # for lines to be drawn in the workbench.
 class PhotoContribution < ApplicationRecord
-  # Variants strip EXIF (GPS, camera details): only these are ever shown, even to admins.
-  has_one_attached :photo do |attachable|
-    attachable.variant :thumb, resize_to_fill: [ 300, 225 ], saver: { quality: 60, strip: true }
-    attachable.variant :large, resize_to_limit: [ 1600, 1600 ], saver: { quality: 70, strip: true }
-  end
+  include VisitorPhoto
+  has_visitor_photo :photo
 
   # Unset only while the photo waits with a suggested new crag, which sets it on accept
   belongs_to :area, optional: true
@@ -21,8 +18,6 @@ class PhotoContribution < ApplicationRecord
   audited
 
   STATES = %w[pending accepted closed].freeze
-  CONTENT_TYPES = %w[image/jpeg image/png image/webp].freeze
-  MAX_SIZE = 15.megabytes
   # "photo": from the photo's own EXIF GPS; "device": the phone's position when it uploaded
   # a photo taken moments before (the photo itself had no GPS).
   LOCATION_SOURCES = %w[photo device].freeze
@@ -49,7 +44,6 @@ class PhotoContribution < ApplicationRecord
   validates :comment, length: { maximum: 1000 }
   # One upload session's photos share a client-made UUID, so they're emailed about once
   validates :batch, format: { with: BATCH_FORMAT }, allow_nil: true
-  validate :photo_is_a_reasonable_image, on: :create
 
   normalizes :contributor_name, :contributor_email, :comment, with: ->(s) { s.strip.presence }
 
@@ -105,13 +99,5 @@ class PhotoContribution < ApplicationRecord
       "heading" => heading,
       "suggested_boulder_id" => boulder_id
     }.compact
-  end
-
-  # Uploads come from anonymous visitors, so only accept bounded, real image types.
-  def photo_is_a_reasonable_image
-    return unless photo.attached?
-
-    errors.add(:photo, "must be a JPEG, PNG or WebP image") unless CONTENT_TYPES.include?(photo.content_type)
-    errors.add(:photo, "must be under #{MAX_SIZE / 1.megabyte} MB") if photo.byte_size > MAX_SIZE
   end
 end

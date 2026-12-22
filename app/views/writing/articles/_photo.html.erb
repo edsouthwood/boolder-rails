@@ -1,0 +1,18 @@
+<%# A photo that uploads as soon as it's chosen. photo: the attachment %>
+<div data-photo>
+  <p class="text-base font-semibold text-granite"><%= label %></p>
+  <p class="text-sm text-muted"><%= hint %></p>
+  <% shown = photo.attached? && photo.persisted? %>
+  <img alt="<%= alt %>" <% if shown %>src="<%= cdn_image_url(photo.variant(:large)) %>"<% end %>
+       class="mt-2 max-h-80 rounded-lg <%= "hidden" unless shown %>" data-with-photo>
+  <div class="mt-2 flex flex-wrap items-center gap-4">
+    <label class="inline-flex min-h-[44px] cursor-pointer items-center rounded-lg bg-white px-4 text-sm font-medium text-granite ring-1 ring-inset ring-gray-300 hover:bg-ground focus-within:ring-2 focus-within:ring-granite">
+      <span class="<%= "hidden" if shown %>" data-without-photo>Choose a photo</span>
+      <span class="<%= "hidden" unless shown %>" data-with-photo>Change photo</span>
+      <input type="file" class="sr-only" accept="<%= VisitorPhoto::CONTENT_TYPES.join(",") %>" data-action="article-editor#upload">
+    </label>
+    <button type="button" class="min-h-[44px] text-sm text-red-700 underline <%= "hidden" unless shown %>"
+            data-with-photo data-action="article-editor#removePhoto">Remove photo</button>
+  </div>
+  <p class="mt-1 text-sm text-red-700" role="alert" data-error></p>
+</div>

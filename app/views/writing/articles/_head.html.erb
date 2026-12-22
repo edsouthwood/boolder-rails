@@ -1,0 +1,5 @@
+<% set_meta_tags title: title, noindex: true, nofollow: true %>
+<% content_for :head do %>
+  <%# Never show a saved copy of the draft on Back %>
+  <meta name="turbo-cache-control" content="no-cache">
+<% end %>

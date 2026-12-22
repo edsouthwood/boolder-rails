@@ -1,0 +1,14 @@
+<%= render "head", title: "Your article" %>
+<div class="mx-auto max-w-2xl px-4 pb-16 pt-10">
+  <h1 class="text-3xl font-bold text-granite"><%= @article.display_title %></h1>
+  <% if @article.published? %>
+    <p class="mt-3 text-muted">Your article is on the site. To change something or have it taken down, message whoever sent you this link.</p>
+  <% else %>
+    <p class="mt-3 text-muted">
+      Thank you, we've got it. We'll read it and either publish it or send it back with a note.
+      <%= "We'll email you either way." if @article.writer_email.present? %>
+      It's locked until then; if you spot a mistake, message whoever sent you this link.
+    </p>
+  <% end %>
+  <p class="mt-6"><%= link_to "See how it looks", writing_preview_path(@article.token), class: "font-semibold text-granite underline" %></p>
+</div>

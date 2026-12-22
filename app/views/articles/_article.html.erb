@@ -1,0 +1,72 @@
+<%# A guest's article, as readers see it (also the writer's preview). Only problems that are
+    public right now are shown, numbered as they stand. Text is escaped: it's never HTML. %>
+<% entries = article.public_entries %>
+<article class="mx-auto max-w-3xl px-4 pb-12 pt-8">
+  <header>
+    <h1 class="text-4xl font-extrabold tracking-tight text-granite"><%= article.display_title %></h1>
+    <% if article.summary.present? %><p class="mt-3 text-xl text-muted"><%= article.summary %></p><% end %>
+    <p class="mt-4 text-sm text-muted">
+      By <span class="font-semibold text-granite"><%= article.writer_name %></span><% if article.published_at %> · <%= article.published_at.strftime("%-d %B %Y") %><% end %>
+    </p>
+  </header>
+
+  <% if article.cover.attached? %>
+    <%= image_tag cdn_image_url(article.cover.variant(:large)), alt: "", class: "mt-6 w-full rounded-lg" %>
+  <% end %>
+
+  <div class="mt-6 space-y-4 text-lg leading-relaxed text-gray-800"><%= simple_format(h(article.intro)) %></div>
+
+  <ol class="mt-10 space-y-12">
+    <% entries.each.with_index(1) do |entry, number| %>
+      <% problem = entry.problem %>
+      <li id="problem-<%= problem.id %>">
+        <h2 class="flex items-baseline gap-3 text-2xl font-bold text-granite">
+          <span class="text-muted"><%= number %>.</span>
+          <span class="min-w-0"><%= link_to problem.name_with_fallback, problem_friendly_path(problem), class: "hover:underline" %>
+            <span class="text-muted"><%= problem.grade_label %></span></span>
+        </h2>
+        <p class="mt-1 text-sm text-muted"><%= link_to problem.area.name, area_path(problem.area), class: "underline" %></p>
+        <% if entry.reason.present? %>
+          <div class="mt-3 space-y-3 text-lg leading-relaxed text-gray-800"><%= simple_format(h(entry.reason)) %></div>
+        <% end %>
+        <% if entry.photo.attached? %>
+          <figure class="mt-4">
+            <%= image_tag cdn_image_url(entry.photo.variant(:large)), alt: entry.caption.presence || "#{problem.name_with_fallback}, #{problem.area.name}", loading: "lazy", class: "w-full rounded-lg" %>
+            <% if entry.caption || entry.photo_credit %>
+              <figcaption class="mt-2 text-sm text-muted"><%= [ entry.caption, ("Photo: #{entry.photo_credit}" if entry.photo_credit) ].compact.join(" · ") %></figcaption>
+            <% end %>
+          </figure>
+        <% end %>
+        <% if (line = problem.lines.published.first) %>
+          <div class="mt-4"><%= render "shared/topo_with_line", line: line, scope: :front %></div>
+        <% end %>
+      </li>
+    <% end %>
+  </ol>
+
+  <% if article.closing.present? %>
+    <div class="mt-12 space-y-4 text-lg leading-relaxed text-gray-800"><%= simple_format(h(article.closing)) %></div>
+  <% end %>
+
+  <% if entries.any? %>
+    <section class="mt-12 rounded-xl bg-white p-4 shadow-sm ring-1 ring-gray-900/5 sm:p-6">
+      <h2 class="text-xl font-bold text-granite">The tick list</h2>
+      <ol class="mt-3 divide-y divide-line">
+        <% entries.each do |entry| %>
+          <li>
+            <%= link_to problem_friendly_path(entry.problem), class: "flex min-h-[44px] items-center gap-3 py-2 hover:underline" do %>
+              <%= problem_circle_view(entry.problem) %>
+              <span class="min-w-0 flex-1 font-medium text-granite"><%= entry.problem.name_with_fallback %></span>
+              <span class="text-sm text-muted"><%= entry.problem.area.name %></span>
+              <span class="w-10 text-right font-semibold text-muted"><%= entry.problem.grade_label %></span>
+            <% end %>
+          </li>
+        <% end %>
+      </ol>
+    </section>
+  <% end %>
+
+  <% if article.writer_bio.present? %>
+    <p class="mt-8 border-t border-line pt-4 text-sm text-muted"><span class="font-semibold text-granite"><%= article.writer_name %></span>: <%= article.writer_bio %></p>
+  <% end %>
+</article>

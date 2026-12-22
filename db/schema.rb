@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_22_120000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_23_120000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pg_stat_statements"
@@ -77,6 +77,44 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_22_120000) do
     t.index ["cluster_id"], name: "index_areas_on_cluster_id"
     t.index ["slug"], name: "index_areas_on_slug", unique: true
     t.index ["tags"], name: "index_areas_on_tags", using: :gin
+  end
+
+  create_table "article_entries", force: :cascade do |t|
+    t.bigint "article_id", null: false
+    t.bigint "problem_id"
+    t.integer "position", null: false
+    t.text "reason"
+    t.string "caption"
+    t.string "photo_credit"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["article_id", "problem_id"], name: "index_article_entries_on_article_id_and_problem_id", unique: true
+    t.index ["problem_id"], name: "index_article_entries_on_problem_id"
+  end
+
+  create_table "articles", force: :cascade do |t|
+    t.string "title"
+    t.string "summary"
+    t.text "intro"
+    t.text "closing"
+    t.string "writer_name", null: false
+    t.string "writer_bio"
+    t.string "writer_email"
+    t.text "writer_note"
+    t.text "moderator_note"
+    t.string "state", default: "draft", null: false
+    t.string "slug"
+    t.string "token", null: false
+    t.datetime "link_disabled_at"
+    t.datetime "rights_confirmed_at"
+    t.datetime "submitted_at"
+    t.datetime "published_at"
+    t.string "reviewed_by"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["slug"], name: "index_articles_on_slug", unique: true
+    t.index ["state"], name: "index_articles_on_state"
+    t.index ["token"], name: "index_articles_on_token", unique: true
   end
 
   create_table "audits", force: :cascade do |t|
@@ -374,6 +412,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_22_120000) do
 
   add_foreign_key "active_storage_attachments", "active_storage_blobs", column: "blob_id"
   add_foreign_key "active_storage_variant_records", "active_storage_blobs", column: "blob_id"
+  add_foreign_key "article_entries", "articles"
+  add_foreign_key "article_entries", "problems", on_delete: :nullify
   add_foreign_key "boulders", "areas"
   add_foreign_key "contributions", "areas", on_delete: :nullify
   add_foreign_key "contributions", "crag_suggestions"

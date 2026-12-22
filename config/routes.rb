@@ -101,6 +101,12 @@ Rails.application.routes.draw do
         post :close
       end
     end
+    resources :articles, only: [ :index, :new, :create, :show, :destroy ] do
+      member do
+        patch :switch_link
+        post  :replace_link
+      end
+    end
     resources :audits
     resources :redirects, only: :new
     resources :bulk_uploads, only: [ :new, :create ]
@@ -131,6 +137,18 @@ Rails.application.routes.draw do
       get "sheltered", to: "articles#top_areas_sheltered", as: :top_areas_sheltered
     end
     root to: redirect("/articles/beginners-guide"), as: :articles
+  end
+
+  # Where an invited guest writes their article: the token in the address is their only key
+  scope "write/:token", module: :writing, as: :writing do
+    get    "/",                 to: "articles#show"
+    patch  "/",                 to: "articles#update"
+    get    "preview",           to: "articles#preview", as: :preview
+    post   "submit",            to: "articles#submit",  as: :submit
+    post   "entries",           to: "entries#create",   as: :entries
+    patch  "entries/:id",       to: "entries#update",   as: :entry
+    delete "entries/:id",       to: "entries#destroy"
+    post   "entries/:id/move",  to: "entries#move",     as: :move_entry
   end
 
   resources :reports

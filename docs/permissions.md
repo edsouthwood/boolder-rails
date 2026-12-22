@@ -8,8 +8,9 @@ have logins, and there are two roles.
 | Who | How they're recognised | Can |
 |---|---|---|
 | Visitor | No admin session | See published content; send contributions and reports (see [contributions.md](contributions.md)) |
+| Invited writer | The token in their private link, `/write/<token>`: no login | Change their own article while it's a draft (see [contributions.md](contributions.md#guest-articles)) |
 | Area admin | Admin login, `role: area_admin`, a list of area slugs | Edit and review only in their areas; can't create or delete areas |
-| Super admin | Admin login, `role: super_admin` | Everything, including accounts, audits, stats, jobs (`/jobs`), new areas and crag suggestions |
+| Super admin | Admin login, `role: super_admin` | Everything, including accounts, audits, stats, jobs (`/jobs`), new areas, crag suggestions and guest articles |
 
 `AdminUser` is the object every check asks (`super_admin?`, `can_access_area?(slug)`,
 `accessible_area_slugs`, which is nil for "all"). `current_admin_user` builds it in
@@ -56,6 +57,7 @@ not each action, so still guard every write.
 | Unpublished area | Its pages, problem pages, mapping pages and offline download are a 404 unless an admin is signed in | `hide_unpublished_area(area)` in `ApplicationController` |
 | Unpublished area's old address | A 404 too: a redirect would show that it exists | `OldSlug.visible_record` |
 | Hidden problem or boulder | Left out of public lists, maps and counts | `Problem.shown`, `Boulder.shown` scopes |
+| Article that isn't published | Only its private link, or a super admin, can open it | `Writing::BaseController` |
 | Unpublished topo | Its photo isn't served publicly, and its lines don't appear | `Topo.published`, `Line.published` |
 | Map data and offline downloads | Published areas only, shown problems only | `MapDataController`, `Areas::OfflineDataController` |
 
