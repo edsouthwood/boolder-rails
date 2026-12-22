@@ -1,7 +1,7 @@
 # Anonymous daily visit totals for the admin stats page. Each row is a count for one
 # day and page; no IP address, cookie, user agent or visitor identifier is stored.
 class PageView < ApplicationRecord
-  KINDS = %w[home area problem map].freeze
+  KINDS = %w[home area problem map article].freeze
 
   validates :kind, inclusion: { in: KINDS }
 

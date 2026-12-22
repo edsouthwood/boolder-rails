@@ -1,0 +1,6 @@
+<p><%= @article.writer_name %> has sent in "<%= @article.display_title %>", a list of <%= pluralize(@article.entries.size, "problem") %>.</p>
+<p>Review it: <%= admin_article_url(@article) %></p>
+<% if @article.writer_note.present? %>
+  <p>Their note:</p>
+  <%= simple_format(h(@article.writer_note)) %>
+<% end %>

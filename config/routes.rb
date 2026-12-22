@@ -103,6 +103,9 @@ Rails.application.routes.draw do
     end
     resources :articles, only: [ :index, :new, :create, :show, :destroy ] do
       member do
+        post  :publish
+        post  :send_back
+        post  :unpublish
         patch :switch_link
         post  :replace_link
       end
@@ -136,7 +139,9 @@ Rails.application.routes.draw do
       get "dry_fast", to: "articles#top_areas_dry_fast", as: :top_areas_dry_fast
       get "sheltered", to: "articles#top_areas_sheltered", as: :top_areas_sheltered
     end
-    root to: redirect("/articles/beginners-guide"), as: :articles
+    # Guests' list articles, after the fixed pages above (Article::RESERVED_SLUGS)
+    get ":slug", to: "articles#show", as: :article
+    root to: "articles#index", as: :articles
   end
 
   # Where an invited guest writes their article: the token in the address is their only key

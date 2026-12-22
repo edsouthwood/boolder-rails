@@ -24,6 +24,11 @@ xml.urlset xmlns: "http://www.sitemaps.org/schemas/sitemap/0.9" do
     url.(cluster_url(group), group.updated_at, "weekly", 0.8)
   end
 
+  url.(articles_url, articles.maximum(:updated_at), "weekly", 0.6) if articles.any?
+  articles.each do |article|
+    url.(article_url(article.slug), article.updated_at, "monthly", 0.7)
+  end
+
   problems.each do |problem|
     url.(area_problem_url(problem.area, problem), problem.updated_at, "monthly", 0.6)
   end

@@ -3,6 +3,7 @@ require "article_test_helper"
 
 class Admin::ArticlesControllerTest < ActionDispatch::IntegrationTest
   include ArticleTestHelper
+  include ActionMailer::TestHelper
 
   PASSWORD = "correct horse battery"
 
@@ -60,5 +61,55 @@ class Admin::ArticlesControllerTest < ActionDispatch::IntegrationTest
     assert_redirected_to admin_root_url
     patch writing_url(article.token), params: { article: { title: "Tidied" } }, as: :json
     assert_response :conflict
+  end
+
+  test "sending back needs a note, unlocks the draft and emails the writer" do
+    article = make_article(writer_email: "ann@example.com")
+    article.submit!
+    sign_in "boss"
+    get admin_article_url(article)
+    assert_match "Ready to review", response.body
+
+    post send_back_admin_article_url(article), params: { moderator_note: " " }
+    assert_predicate article.reload, :submitted?
+
+    perform_enqueued_jobs { post send_back_admin_article_url(article), params: { moderator_note: "Shorter, please" } }
+    assert_predicate article.reload, :draft?
+    mail = ActionMailer::Base.deliveries.last
+    assert_equal [ "ann@example.com" ], mail.to
+    assert_match "Shorter, please", mail.body.encoded
+    assert_match article.token, mail.body.encoded
+  end
+
+  test "publishing and unpublishing" do
+    article = make_article(writer_email: "ann@example.com")
+    article.submit!
+    sign_in "boss"
+    assert_enqueued_email_with(ArticleMailer, :published_email, params: { article: article }) { post publish_admin_article_url(article) }
+    assert_predicate article.reload, :published?
+    assert_equal "boss", article.reviewed_by
+
+    delete admin_article_url(article)
+    assert Article.exists?(article.id), "unpublish first"
+
+    article.entries.first.problem.update!(hidden: true)
+    get admin_article_url(article)
+    assert_match "1 problem", response.body
+    assert_match "no longer public", response.body
+
+    post unpublish_admin_article_url(article)
+    assert_predicate article.reload, :draft?
+    delete admin_article_url(article)
+    assert_not Article.exists?(article.id)
+  end
+
+  test "nobody is emailed without an address, and staff never see the link in theirs" do
+    article = make_article
+    article.submit!
+    sign_in "boss"
+    ActionMailer::Base.deliveries.clear
+    perform_enqueued_jobs { post publish_admin_article_url(article) }
+    assert_empty ActionMailer::Base.deliveries
+    assert_no_match article.token, ArticleMailer.with(article: article).submitted_email.body.encoded
   end
 end

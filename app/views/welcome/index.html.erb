@@ -85,6 +85,9 @@
   </section>
 
   <section class="grid gap-4 grid-cols-[repeat(auto-fit,minmax(260px,1fr))]">
+    <% if @newest_article %>
+      <%= render "articles/card", article: @newest_article %>
+    <% end %>
     <% [
          [ethics_path, "banner-app-outdoors", 640, "ethics"],
          [beginners_guide_path, "banner-shoes", 800, "beginners_guide"],

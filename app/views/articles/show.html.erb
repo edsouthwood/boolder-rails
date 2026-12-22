@@ -1,0 +1,14 @@
+<% photo = @article.main_photo %>
+<% image = cdn_image_url(photo) if photo %>
+<% set_meta_tags title: @article.title, description: @article.summary, canonical: article_url(@article.slug) %>
+<% set_meta_tags og: { type: "article", title: @article.title, description: @article.summary, image: image }.compact %>
+<% content_for :json_ld do %>
+  <%= json_ld_tag({ "@context": "https://schema.org", "@type": "Article", headline: @article.title, description: @article.summary,
+                    url: article_url(@article.slug), image: image, datePublished: @article.published_at.iso8601,
+                    dateModified: @article.updated_at.iso8601, author: { "@type": "Person", name: @article.writer_name } }.compact) %>
+  <%= breadcrumb_json_ld([ "Articles", articles_url ], [ @article.title, article_url(@article.slug) ]) %>
+<% end %>
+<% if admin_session? %>
+  <p class="mx-auto max-w-3xl px-4 pt-4 text-sm"><%= link_to "View in admin", admin_article_path(@article), class: "text-granite underline", rel: "nofollow" %></p>
+<% end %>
+<%= render "article", article: @article %>

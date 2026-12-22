@@ -1,0 +1,8 @@
+<p>Hello <%= @article.writer_name %>,</p>
+<p>Thank you for "<%= @article.display_title %>". We'd like a few changes before it goes on the site:</p>
+<%= simple_format(h(@article.moderator_note)) %>
+<% if @article.link_enabled? %>
+  <p>You can edit it here, then send it to us again: <%= writing_url(@article.token) %></p>
+  <p>Keep that link to yourself: anyone who has it can edit your article.</p>
+<% end %>
+<p><%= t("contribute_mailer.signoff") %></p>

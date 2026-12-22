@@ -1,0 +1,11 @@
+<% set_meta_tags title: "Articles", description: "Lists of Dartmoor boulder problems worth your time, by people who have climbed them.", canonical: articles_url %>
+<div class="mx-auto max-w-site px-6 pb-12 pt-8">
+  <h1 class="text-4xl font-extrabold tracking-tight text-granite">Articles</h1>
+  <p class="mt-2 text-lg text-muted">
+    Problems worth your time, picked by people who have climbed them.
+    New to bouldering? Start with <%= link_to "the beginner's guide", beginners_guide_path, class: "text-granite underline" %>.
+  </p>
+  <div class="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+    <%= render partial: "articles/card", collection: @articles, as: :article %>
+  </div>
+</div>

@@ -23,13 +23,13 @@
       </nav>
     </div>
 
-    <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
+    <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-6">
       <div class="<%= card %>">
         <p class="text-xs text-gray-500">Page views, last <%= pluralize(@stats.days, "day") %></p>
         <p class="text-3xl font-semibold tabular-nums text-gray-900"><%= number_with_delimiter(@stats.total_views) %></p>
         <%= stats_change(@stats.change_percent) %>
       </div>
-      <% { "home" => "Home page", "area" => "Area pages", "problem" => "Problem pages", "map" => "Map" }.each do |kind, label| %>
+      <% { "home" => "Home page", "area" => "Area pages", "problem" => "Problem pages", "map" => "Map", "article" => "Articles" }.each do |kind, label| %>
         <div class="<%= card %>">
           <p class="text-xs text-gray-500"><%= label %></p>
           <p class="text-2xl font-semibold tabular-nums text-gray-800"><%= number_with_delimiter(@stats.views_by_kind[kind].to_i) %></p>

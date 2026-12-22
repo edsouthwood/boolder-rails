@@ -37,6 +37,7 @@
 27. [Stats](#stats)
 28. [Search engines](#search-engines)
 29. [Support Page (Donations)](#support-page)
+30. [Guest Articles](#guest-articles)
 
 ---
 
@@ -450,6 +451,7 @@ problem, unpublished search results) also disappear when the login ends.
 - Area creation and deletion: super admin only
 - Circuits: super admin only
 - Crag groups (making them, and choosing a crag's group): super admin only
+- Guest articles: super admin only
 - Bulk uploads, POIs, audit log: super admin only
 - GeoJSON import apply step: scoped to assigned areas (every area the file touches is checked)
 - Problems can only be moved between areas the admin has access to
@@ -1588,6 +1590,9 @@ All emails come from `ContributeMailer` (`app/mailers/contribute_mailer.rb`):
 | Accepted | Contributor | A contribution is accepted |
 | Declined | Contributor | A contribution is closed (includes the moderator note if set) |
 
+Guest articles have their own (`ArticleMailer`): staff when one is sent in, and the writer when
+it's sent back or published.
+
 Contributor-facing emails are **silently skipped when the contribution has no contributor
 email** — the email field on the public form is optional. Staff recipients come from the
 `contribution_emails` credential, then the `CONTRIBUTION_EMAILS` env var, then the Dartmoor
@@ -1978,7 +1983,7 @@ Only real visits count: pages opened in a browser (`Sec-Fetch-Mode: navigate`) o
 
 ## Search engines {#search-engines}
 
-- **`/sitemap.xml`** lists every public page for search engines: home, map, the areas page, each published area and its problem list, every shown problem with a location, and circuits. It's built from the database when requested (cached for an hour), so new problems appear straight away and hidden problems and unpublished areas never do. Each entry carries the date the page last changed. Code: `SitemapsController`.
+- **`/sitemap.xml`** lists every public page for search engines: home, map, the areas page, each published area and its problem list, every shown problem with a location, circuits and guest articles. It's built from the database when requested (cached for an hour), so new problems appear straight away and hidden problems and unpublished areas never do. Each entry carries the date the page last changed. Code: `SitemapsController`.
 - **`public/robots.txt`** points crawlers at `https://bowda.rocks/sitemap.xml`. Change it if the site's address changes.
 - **Preferred addresses**: problem, area, area problem-list, areas and map pages tell search engines their canonical address, so the same page reached another way (old `/en/` links, extra query strings) is counted once.
 - To see what's indexed, add the site to **Google Search Console** and **Bing Webmaster Tools** (verify by DNS record or an uploaded file) and submit the sitemap address there.
@@ -1992,3 +1997,19 @@ Only real visits count: pages opened in a browser (`Sec-Fetch-Mode: navigate`) o
 - It's a plain link, not an embedded widget, so no third-party scripts load and the Content-Security-Policy needs no changes.
 - **Changing the figures:** edit the `costs` list at the top of `app/views/pages/support.html.erb`. The total is added up automatically, but the "£75 a year" wording in the intro, heading and meta description is written out, so update those too.
 
+---
+
+## Guest Articles {#guest-articles}
+
+List articles by guests, like "Dartmoor's best sandbags". Super admins only: **Articles (N)** in the admin menu, where N is how many are waiting for review.
+
+1. **Invite a writer** makes a private link (`/write/...`). Nothing is emailed: copy the link and send it yourself. The writer needs no login.
+2. **They write it** by filling in a template: title, summary, introduction, 3 to 20 problems picked from the site (each with a reason and perhaps a photo), a last word, and a line about themselves. It saves as they type, and the link works on any device.
+3. **They send it in**, confirming the words and photos are theirs to share. It locks for them, and staff get an email.
+4. **You review it:** read the preview and the checklist, then **Publish**, or **Send back** with a note. **Edit** opens the same page the writer used, whatever state the article is in. They're emailed if they gave an address; if not, tell them yourself.
+
+- **The link is the key.** Anyone who has it can edit the draft. **Switch off** stops it at once; **Replace** makes a new one and ends the old one.
+- **After publishing** the writer's link can't change anything. Edits you make are public straight away. **Take off the site** makes it a draft again, which the writer's link can change, so switch the link off too if you don't want that. To put it back, open Edit, send it in, then publish.
+- **The address** (`/articles/...`) comes from the title when first published, and stays the same if the title changes.
+- **Problems stay up to date:** names and grades come from the site. If a listed problem is later hidden or deleted, readers no longer see it, and the article's admin page warns you ("Top three" might now show two).
+- **Where they appear:** `/articles`, the footer, a home page card for the newest, and the sitemap. All of these are hidden until the first article is published, and `/articles` goes to the beginner's guide.
