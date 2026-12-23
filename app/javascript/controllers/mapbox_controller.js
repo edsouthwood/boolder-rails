@@ -2,7 +2,10 @@
 // Sources and layers live in map_layers.js.
 
 import { Controller } from '@hotwired/stimulus'
-import { addMapLayers, approachPopupHtml, GROUP_SPLIT_ZOOM, parkingPopupHtml } from 'map_layers'
+import {
+  addMapLayers, approachPopupHtml, GROUP_SPLIT_ZOOM, parkingPopupHtml,
+  problemLinkHtml, problemListPopupHtml, problemsUnderTap, TAP_RADIUS
+} from 'map_layers'
 
 // Base map style. Keep in sync with MAP_STYLE_URL in offline_download_controller.js,
 // which pre-downloads this style's tiles/glyphs/sprites for offline use.
@@ -175,19 +178,18 @@ export default class extends Controller {
   // the `map=` prefix here, which map_return_controller strips when it builds the
   // return URL. Same tab: the browser Back button should work too.
   problemPopupHtml(problem, name) {
-    return `<a href="${problem.path}#map=${this.viewportHash()}" data-problem-path="${problem.path}">${name || ""}</a>` +
-           `<span class="text-gray-400 ml-1">${(problem.grade || "").toUpperCase()}</span>`
+    return problemLinkHtml(problem, name, this.viewportHash())
   }
 
-  // Refresh the viewport on the popup link at click time: the user may have panned
+  // Refresh the viewport on the popup's problem links at click time: the user may have panned
   // since the popup opened, and they should return to what they are looking at now.
   // No preventDefault — the browser reads href when it runs the default action, so
   // middle- and ctrl-click keep working.
   stampReturnView(popup) {
-    const link = popup.getElement()?.querySelector('a[data-problem-path]')
-    if (!link) return
-    link.addEventListener('click', () => {
-      link.href = `${link.dataset.problemPath}#map=${this.viewportHash()}`
+    popup.getElement()?.querySelectorAll('a[data-problem-path]').forEach(link => {
+      link.addEventListener('click', () => {
+        link.href = `${link.dataset.problemPath}#map=${this.viewportHash()}`
+      })
     })
   }
 
@@ -253,10 +255,21 @@ export default class extends Controller {
   setupClickEvents() {
     this.pointerOn('problems')
     this.map.on('click', 'problems', (e) => {
-      const problem = e.features[0].properties
-      const popup = this.openPopup(e.features[0].geometry.coordinates.slice(),
-        this.problemPopupHtml(problem, this.displayName(problem)))
+      // Dots overlap where a boulder has many variations: list them all, not just the top one
+      const { x, y } = e.point
+      const nearby = this.map.queryRenderedFeatures(
+        [[x - TAP_RADIUS, y - TAP_RADIUS], [x + TAP_RADIUS, y + TAP_RADIUS]], { layers: ['problems'] })
+      const problems = problemsUnderTap(e.features, nearby, e.point, lngLat => this.map.project(lngLat), this.allGrades)
+      const html = problems.length === 1
+        ? this.problemPopupHtml(problems[0], this.displayName(problems[0]))
+        : problemListPopupHtml(problems, {
+          viewportHash: this.viewportHash(),
+          palette: this.gradeColorsValue,
+          nameFor: problem => this.displayName(problem),
+        })
+      const popup = this.openPopup(e.features[0].geometry.coordinates.slice(), html)
       this.stampReturnView(popup)
+      if (problems.length > 1) this.panToShow(popup)
     })
 
     // Contribute mode: a dot per group of problems that need mapping
@@ -310,6 +323,17 @@ export default class extends Controller {
 
   openPopup(coordinates, html) {
     return this.newPopup().setLngLat(coordinates).setHTML(html).addTo(this.map)
+  }
+
+  // A list popup is tall: slide the map if it's cut off at the top, or at the bottom by the
+  // Filters button
+  panToShow(popup) {
+    const box = popup.getElement().getBoundingClientRect()
+    const map = this.map.getContainer().getBoundingClientRect()
+    const above = map.top + 8 - box.top
+    const below = box.bottom - (Math.min(map.bottom, window.innerHeight) - 80)
+    if (above > 0) this.map.panBy([0, -above])
+    else if (below > 0) this.map.panBy([0, below])
   }
 
   displayName(problem) {

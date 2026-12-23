@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test"
-import { addMapLayers, approachPopupHtml, areaVisibilityFilter, CRAG_HULL_FILTER, GROUP_HULL_FILTER, GROUP_HULL_MAX_ZOOM, GROUP_HULL_MIN_ZOOM, GROUP_SPLIT_ZOOM, POINT_ONLY, shapeShownExpression, gradeColorExpression, gradeStrokeExpression, gradeTextColorExpression, parkingPopupHtml, PARKING_FILTER, PROBLEM_POINT_FILTER } from "map_layers"
+import { addMapLayers, approachPopupHtml, areaVisibilityFilter, CRAG_HULL_FILTER, GROUP_HULL_FILTER, GROUP_HULL_MAX_ZOOM, GROUP_HULL_MIN_ZOOM, GROUP_SPLIT_ZOOM, POINT_ONLY, shapeShownExpression, gradeColorExpression, gradeStrokeExpression, gradeTextColorExpression, parkingPopupHtml, PARKING_FILTER, PROBLEM_POINT_FILTER, problemLinkHtml, problemListPopupHtml, problemsUnderTap, TAP_RADIUS } from "map_layers"
 
 const palette = { colors: [["#FFFFFF", ["3", "4"]], ["#00AA00", ["5"]]], unknown: "#999", outline: "#555" }
 
@@ -159,5 +159,71 @@ describe("crag hulls", () => {
     expect(layers.indexOf(names)).toBeLessThan(layers.findIndex(l => l.id === "areas"))
     expect(layers.find(l => l.id === "areas-group-hulls").minzoom).toBe(GROUP_HULL_MIN_ZOOM)
     expect(layers.find(l => l.id === "areas-hulls").minzoom).toBe(GROUP_SPLIT_ZOOM)
+  })
+})
+
+describe("tapping overlapping problems", () => {
+  // Coordinates are already pixels here
+  const project = ([x, y]) => ({ x, y })
+  const dot = (id, grade, x, y = 0, name = `P${id}`) => ({ geometry: { coordinates: [x, y] }, properties: { id, name, grade } })
+  const order = ["3", "5", "7a"]
+  const tap = { x: 0, y: 0 }
+
+  test("lists everything within the tap radius once, easiest first, ungraded last", () => {
+    const a = dot(1, "7a", 0), b = dot(2, null, 3), c = dot(3, "3", TAP_RADIUS), far = dot(4, "3", TAP_RADIUS + 1)
+    const corner = dot(5, "3", TAP_RADIUS, TAP_RADIUS)
+    expect(problemsUnderTap([a], [a, b, c, c, far, corner], tap, project, order).map(p => p.id)).toEqual([3, 1, 2])
+  })
+
+  test("a dot on its own stays a single problem", () => {
+    expect(problemsUnderTap([dot(1, "5", 0)], [dot(1, "5", 0), dot(2, "5", 40)], tap, project, order).map(p => p.id)).toEqual([1])
+  })
+
+  test("a dot that was hit counts even when its centre is outside the radius", () => {
+    expect(problemsUnderTap([dot(1, "5", TAP_RADIUS + 2)], [], tap, project, order).map(p => p.id)).toEqual([1])
+  })
+
+  test("same grade goes by name", () => {
+    const hits = [dot(1, "5", 0, 0, "Wave"), dot(2, "5", 0, 0, "Arête")]
+    expect(problemsUnderTap(hits, [], tap, project, order).map(p => p.name)).toEqual(["Arête", "Wave"])
+  })
+
+  const wave = { boulderPath: "/dartmoor/bonehill/boulders#boulder-50", onBoulder: "The Wave", boulderProblemCount: 31 }
+  const popup = problems => {
+    const el = document.createElement("div")
+    el.innerHTML = problemListPopupHtml(problems, { viewportHash: "19/50.5/-3.7", palette })
+    return el
+  }
+
+  test("the popup links each problem with the map view, and the boulder once", () => {
+    const el = popup([
+      { id: 1, name: "Hanging Crack", grade: "5", path: "/dartmoor/bonehill/1", ...wave },
+      { id: 2, name: "The Wave", grade: "7a", path: "/dartmoor/bonehill/2", ...wave },
+    ])
+    expect([...el.querySelectorAll("a")].map(a => [a.getAttribute("href"), a.textContent])).toEqual([
+      ["/dartmoor/bonehill/1#map=19/50.5/-3.7", "Hanging Crack"],
+      ["/dartmoor/bonehill/2#map=19/50.5/-3.7", "The Wave"],
+      ["/dartmoor/bonehill/boulders#boulder-50", "All 31 problems on The Wave"],
+    ])
+    expect(el.textContent).toContain("2 problems here")
+    expect(el.textContent).toContain("7A")
+  })
+
+  test("two boulders get a link each, an unnamed one is 'this boulder'", () => {
+    const el = popup([
+      { id: 1, name: "A", path: "/1", ...wave },
+      { id: 2, name: "B", path: "/2", boulderPath: "/b#boulder-2", boulderProblemCount: 1 },
+    ])
+    expect([...el.querySelectorAll("a:not([data-problem-path])")].map(a => a.textContent)).toEqual(["All 31 problems on The Wave", "1 problem on this boulder"])
+  })
+
+  test("map data saved before boulder links still lists the problems", () => {
+    const el = popup([{ id: 1, name: "A", path: "/1" }, { id: 2, name: "B", path: "/2" }])
+    expect(el.querySelectorAll("a").length).toBe(2)
+  })
+
+  test("names are escaped", () => {
+    expect(problemLinkHtml({ path: "/1", grade: "5" }, "<img src=x>", "1/2/3")).toContain("&lt;img src=x&gt;")
+    expect(popup([{ id: 1, name: "A", path: "/1", ...wave, onBoulder: "<img src=x>" }]).querySelector("img")).toBeNull()
   })
 })
