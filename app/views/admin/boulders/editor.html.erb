@@ -17,6 +17,7 @@
   data-admin-boulder-editor-pin-url-template-value="<%= pin_admin_boulder_path('BOULDER_ID') %>"
   data-admin-boulder-editor-update-url-template-value="<%= admin_boulder_path('BOULDER_ID') %>"
   data-admin-boulder-editor-delete-url-template-value="<%= admin_boulder_path('BOULDER_ID') %>"
+  data-admin-boulder-editor-detach-url-template-value="<%= detach_name_admin_boulder_path('BOULDER_ID') %>"
   data-admin-boulder-editor-visibility-url-template-value="<%= visibility_admin_boulder_path('BOULDER_ID') %>"
   data-admin-boulder-editor-bounds-value="<%= @area.serialized_bounds.to_json %>"
   data-admin-boulder-editor-maptiler-key-value="<%= @maptiler_key %>"
@@ -66,6 +67,15 @@
                       class="px-2 py-1 text-xs rounded border border-gray-300 bg-white text-gray-700 hover:bg-gray-100">Set</button>
             </span>
           </label>
+          <button
+            type="button"
+            data-action="click->admin-boulder-editor#detachName"
+            data-admin-boulder-editor-target="detachBtn"
+            title="The outline stays. The name and its problems go back on the Not on the map yet list, ready to give to another outline"
+            class="hidden w-full px-3 py-1.5 text-sm font-medium rounded border border-gray-300 bg-white text-gray-700 hover:bg-gray-100 transition-colors"
+          >
+            Take name off this outline
+          </button>
           <div data-admin-boulder-editor-target="nameOptionsBox" class="hidden -mt-1">
             <p class="text-xs text-gray-500 mb-1">Names from your problem list (click one to give this outline its problems):</p>
             <div data-admin-boulder-editor-target="nameOptions" class="max-h-40 overflow-y-auto rounded border border-gray-200 bg-white divide-y divide-gray-100"></div>
@@ -107,10 +117,29 @@
           </button>
           <button
             data-action="click->admin-boulder-editor#deleteSelected"
+            data-admin-boulder-editor-target="deleteBtn"
             class="w-full px-3 py-2 text-sm font-medium rounded bg-red-600 text-white hover:bg-red-700 transition-colors"
           >
             Delete boulder
           </button>
+          <%# Asked when the boulder being deleted has a name or problems %>
+          <div data-admin-boulder-editor-target="deletePanel" role="group" aria-label="Delete boulder" class="hidden p-2 rounded border border-red-300 bg-red-50 flex flex-col gap-2">
+            <p data-admin-boulder-editor-target="deleteQuestion" class="text-xs text-red-900"></p>
+            <button type="button" data-action="click->admin-boulder-editor#deleteKeepingName"
+                    data-admin-boulder-editor-target="deleteKeepBtn"
+                    class="w-full px-3 py-2 text-sm font-medium rounded bg-granite text-white hover:bg-granite-dark transition-colors">
+              Delete outline, keep name and problems
+            </button>
+            <button type="button" data-action="click->admin-boulder-editor#deleteEverything"
+                    data-admin-boulder-editor-target="deleteAllBtn"
+                    class="w-full px-3 py-2 text-sm font-medium rounded border border-red-600 bg-white text-red-700 hover:bg-red-100 transition-colors">
+              Delete the name too
+            </button>
+            <button type="button" data-action="click->admin-boulder-editor#closeDeletePanel"
+                    class="w-full px-3 py-2 text-sm font-medium rounded border border-gray-300 bg-white text-gray-700 hover:bg-gray-100 transition-colors">
+              Cancel
+            </button>
+          </div>
         </div>
 
         <div data-admin-boulder-editor-target="drawingActions" class="hidden flex flex-col gap-2">

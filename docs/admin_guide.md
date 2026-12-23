@@ -728,15 +728,22 @@ its edit form.
   with their number of problems; typing narrows it. Click a name to give it to the outline
   straight away, or type a name and press Enter or **Set**. Picking a listed name gives the outline that boulder's
   problems, and the name leaves the "Not on the map yet" list. Typing any other name just renames
-  the outline; clearing the box removes the name. A name already used by another outline is
-  refused.
+  the outline. A name already used by another outline is refused: take it off that one first.
+- **Name on the wrong outline?** Select the outline and click **Take name off this outline** (or
+  clear the Name box). The outline stays, unnamed, and the name goes back on the "Not on the map
+  yet" list with its problems. Then select the right outline and click the name. You don't need
+  to delete anything. The problems stay where they are on the map until the name has a new
+  outline; then the ones whose position is only an estimate move onto it. Problems placed by
+  hand don't move, so check those in the Location Editor.
 - **Picked the wrong listed name?** Picking a second listed name for an outline that already has
   one asks first. **OK** swaps: the outline takes the new name and its problems, and the old name
   goes back on the "Not on the map yet" list with its problems, ready for the right outline.
   **Cancel** then offers to merge both lots of problems onto the outline instead, for a list that
   split one boulder in two; cancel again to change nothing.
 - Photos tied to a listed boulder in the workbench (and visitor photos of it) move to the outline
-  that takes over its name. Deleting an outline clears photo ties to it.
+  that takes over its name, and go back on the list with a name taken off an outline if they show
+  one of its problems. Deleting an outline keeps its photo ties if you keep the name, and clears
+  them if you delete the name too.
 - **Not on the map yet** (sidebar, near the top) lists listed names without an outline, with their
   number of problems. Click one, then draw its outline as usual; it's saved onto that boulder.
   **+ Add a boulder name** adds one that isn't on the list yet, with a position if you have one.
@@ -1048,8 +1055,14 @@ An edited outline whose edges cross each other (a "bow-tie") isn't saved: a red 
 ### Deleting a boulder
 
 1. Click the polygon to select it
-2. Click **Delete boulder** — confirm the prompt
-3. The polygon is removed from the map and the database
+2. Click **Delete boulder**. An unnamed outline with no problems just asks you to confirm
+3. If it has a name, choose:
+   - **Delete outline, keep name and problems**: the name goes back on the "Not on the map yet"
+     list with its problems, photos and map pin, ready to draw again
+   - **Delete the name too**: the name is gone and its problems are left on no boulder
+
+An unnamed outline with problems on it warns you first; name it if you want to keep them together.
+To move a name to another outline, use **Take name off this outline** instead.
 
 ### Council aerials
 

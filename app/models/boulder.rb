@@ -141,17 +141,20 @@ class Boulder < ApplicationRecord
 
   # Takes over another boulder (usually an unplaced name from a problem list): its problems,
   # name and photo ties (workbench ties, visitor photos) move onto this one, then it's
-  # deleted. Linked topos follow on the next recompute.
+  # deleted. Estimated problem locations move onto this outline (hand-placed ones never do).
+  # Linked topos follow on the next recompute.
   def absorb!(other)
     raise ArgumentError, "can't absorb itself" if other.id == id
     raise ArgumentError, "boulders are in different areas" if other.area_id != area_id
 
     transaction do
+      taken_over = other.problems.ids
       other.problems.update_all(boulder_id: id)
       Boulder.repoint_photo_ties(from: other.id, to: id, area_id: area_id)
       new_name = other.name
       other.destroy!
       update!(name: new_name) if new_name.present?
+      move_estimates_onto_outline(problems.where(id: taken_over)) if placed?
     end
     Boulder.recompute_topos_later(boulder_ids: [ id ])
     self
@@ -177,17 +180,34 @@ class Boulder < ApplicationRecord
   end
 
   # Puts this boulder's problems back on the list as an unplaced boulder with its name, and
-  # clears the name here. Used when an outline was given the wrong listed name.
+  # clears the name here. Used when an outline was given the wrong listed name. Photos tied
+  # by hand to this outline that show those problems go with them. The problems' locations
+  # stay where they are until the name is given to another outline (see absorb!).
   def relist!
     raise ArgumentError, "only a named boulder can go back on the list" if name.blank?
+    raise ArgumentError, "#{display_name} is already on the list" unless placed?
 
     transaction do
       listed_name = name
       update!(name: nil)
-      listed = Boulder.create!(area_id: area_id, name: listed_name)
+      # hidden goes too, or a hidden boulder's problems would appear on the public site
+      listed = Boulder.create!(area_id: area_id, name: listed_name, hidden: hidden)
+      Topo.where(area_id: area_id, id: Line.where(problem_id: problems.select(:id)).select(:topo_id)).
+        where("metadata::jsonb ->> 'chosen_boulder_id' = ?", id.to_s).find_each do |topo|
+        topo.update_columns(metadata: topo.metadata.merge("chosen_boulder_id" => listed.id))
+      end
       problems.update_all(boulder_id: listed.id)
       listed
     end
+  end
+
+  # Deletes the outline but keeps the boulder: back on the list to draw, with its name,
+  # problems, photo ties and pin.
+  def remove_outline!
+    raise ArgumentError, "only a named boulder can go back on the list" if name.blank?
+    raise ArgumentError, "#{display_name} has no outline" unless placed?
+
+    update!(polygon: nil)
   end
 
   # Enqueue a topo recompute for the given boulders and for every boulder containing
@@ -237,7 +257,13 @@ class Boulder < ApplicationRecord
     follow_moved_pin(placed_now) if !placed? && saved_change_to_location? && location_before_last_save && location
     return unless saved_change_to_polygon? && placed?
 
-    problems.with_location.where(location_estimated: true).where.not(id: placed_now).order(:id).each do |problem|
+    move_estimates_onto_outline(problems.where.not(id: placed_now), cursor: cursor)
+  end
+
+  # Moves those of the given problems whose location is only an estimate onto this outline,
+  # each starting from where it was if that's near enough
+  def move_estimates_onto_outline(scope, cursor: {})
+    scope.with_location.where(location_estimated: true).order(:id).each do |problem|
       point = (estimated_location_for(problem, near: problem.location) if spread_along_outline(self, problem.location, 0)) ||
         estimated_location_for(problem, cursor: cursor)
       problem.move_estimate!(point) unless point.nil? || metres_between(point, problem.location) < 0.5
