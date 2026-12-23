@@ -1,6 +1,6 @@
 class Admin::BouldersController < Admin::BaseController
   before_action :set_area_from_slug, only: [ :index, :editor, :create, :placeholders, :listed ]
-  before_action :set_boulder,        only: [ :update, :destroy, :visibility, :hull, :rename, :pin ]
+  before_action :set_boulder,        only: [ :update, :destroy, :visibility, :hull, :rename, :pin, :detach_name ]
   before_action -> { require_area_access((@area || @boulder.area).slug) }
 
   # Which boulders still need photos or lines (most urgent first)
@@ -92,7 +92,7 @@ class Admin::BouldersController < Admin::BaseController
     end
     render json: { ok: true, name: @boulder.name, absorbed_id: absorbed&.id,
                    placeholder: (@boulder.placeholder if params.key?(:coordinates)),
-                   relisted: relisted && { id: relisted.id, name: relisted.name, problems: relisted.problems.count } }.compact
+                   relisted: relisted && listed_json(relisted) }.compact
   rescue NeedsChoice => e
     render json: e.details, status: :conflict
   rescue CrossesItself => e
@@ -141,7 +141,29 @@ class Admin::BouldersController < Admin::BaseController
     redirect_to back
   end
 
+  # Takes the name off an outline: the outline stays, unnamed, and the name goes back on the
+  # list of names to draw with its problems, ready to give to another outline
+  def detach_name
+    relisted = Boulder.transaction { @boulder.relist! }
+    render json: { ok: true, relisted: listed_json(relisted) }
+  rescue ArgumentError, ActiveRecord::RecordInvalid => e
+    render json: { error: e.message }, status: :unprocessable_entity
+  end
+
+  # Deletes an outline. One with a name or problems has to say what happens to them:
+  # keep "list" puts the name and problems back on the list to draw; "none" deletes the
+  # name too and leaves the problems on no boulder.
   def destroy
+    keep = params[:keep]
+    problems = @boulder.problems.count
+    if keep == "list"
+      @boulder.remove_outline!
+      return render json: { ok: true, relisted: listed_json(@boulder) }
+    elsif keep != "none" && (@boulder.name.present? || problems.positive?)
+      return render json: { needs_choice: true, name: @boulder.name, problems: problems,
+                            error: "#{@boulder.display_name} wasn't deleted: say what to do with its name and problems (reload the page if you weren't asked)" }.compact, status: :conflict
+    end
+
     @boulder.destroy!
     render json: { ok: true }
   rescue => e
@@ -197,6 +219,12 @@ class Admin::BouldersController < Admin::BaseController
     end
     @boulder.absorb!(namesake)
     [ namesake, relisted ]
+  end
+
+  # A listed boulder as the editor's "Not on the map yet" list wants it
+  def listed_json(boulder)
+    { id: boulder.id, name: boulder.name, problems: boulder.problems.count,
+      lat: boulder.location&.lat, lon: boulder.location&.lon }.compact
   end
 
   # [lat, lon] from the at text or lat/lon numbers; [nil, nil] when none are given

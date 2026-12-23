@@ -14,7 +14,8 @@ export default class extends Controller {
     'suggestBtn', 'suggestStatus', 'useLidarBtn', 'addAllBtn',
     'nameInput', 'nameOptions', 'nameOptionsBox', 'unplacedSection', 'unplacedList', 'unplacedHint', 'placeholdersBtn',
     'pinPanel', 'pinName', 'pinInput', 'pinHereBtn', 'pinStatus', 'pinRemoveBtn', 'newNameInput', 'newNameAtInput',
-    'hideBtn', 'hiddenNote', 'removePointBtn',
+    'hideBtn', 'hiddenNote', 'removePointBtn', 'detachBtn',
+    'deleteBtn', 'deletePanel', 'deleteQuestion', 'deleteKeepBtn', 'deleteAllBtn',
     'imageInput', 'imageChooseBtn', 'imageControls', 'imageOpacity', 'imageAdjustBtn',
     'imageFindBtn', 'imageFindStatus', 'imageAddAllBtn', 'imageGap', 'imageInk',
   ]
@@ -26,6 +27,7 @@ export default class extends Controller {
     pinUrlTemplate: String,
     updateUrlTemplate: String,
     deleteUrlTemplate: String,
+    detachUrlTemplate: String,
     visibilityUrlTemplate: String,
     bounds: Object,
     maptilerKey: String,
@@ -766,6 +768,7 @@ export default class extends Controller {
     this.state = 'idle'
     this.clearVertexMarkers()
     this.selectedActionsTarget.classList.add('hidden')
+    this.closeDeletePanel()
     this.setStatus('Click a polygon to select')
   }
 
@@ -818,15 +821,43 @@ export default class extends Controller {
     this.setStatus('The outline crosses itself at the red ring: move or remove a point there')
   }
 
+  // An unnamed outline is confirmed here. One with a name or problems comes back as
+  // needs_choice (409), and the panel under the button asks what to do with them.
   deleteSelected() {
     if (!this.selectedBoulderId) return
     const named = this.bouldersGeoJSON.features.find(f => f.properties.boulderId == this.selectedBoulderId)?.properties.name
-    if (!confirm(named
-      ? `Delete ${named} (#${this.selectedBoulderId})? Its problems will no longer be on a boulder.`
-      : `Delete boulder #${this.selectedBoulderId}?`)) return
+    if (!named && !confirm(`Delete boulder #${this.selectedBoulderId}?`)) return
+    this.sendDelete()
+  }
 
+  deleteKeepingName() { this.sendDelete('list') }
+
+  deleteEverything() { this.sendDelete('none') }
+
+  openDeletePanel({ name, problems }) {
+    const count = `${problems} problem${problems === 1 ? '' : 's'}`
+    this.deleteQuestionTarget.textContent = name
+      ? `Delete the outline of ${name}? It has ${count}. Keeping them puts the name back on the "Not on the map yet" list.`
+      : `This outline has no name, but it has ${count}, which would be on no boulder. To keep them together, cancel and name it first.`
+    this.deleteKeepBtnTarget.classList.toggle('hidden', !name)
+    this.deleteAllBtnTarget.textContent = name
+      ? (problems ? `Delete the name too (${count} on no boulder)` : 'Delete the name too')
+      : 'Delete anyway'
+    this.deleteBtnTarget.classList.add('hidden')
+    this.deletePanelTarget.classList.remove('hidden')
+    this.deletePanelTarget.scrollIntoView({ block: 'nearest' })
+  }
+
+  closeDeletePanel() {
+    this.deletePanelTarget.classList.add('hidden')
+    this.deleteBtnTarget.classList.remove('hidden')
+  }
+
+  // keep: 'list' (name and problems back on the list), 'none' (delete the name too), or null to be asked
+  sendDelete(keep = null) {
+    if (!this.selectedBoulderId) return
     const boulderId = this.selectedBoulderId
-    const url = this.deleteUrlTemplateValue.replace('BOULDER_ID', boulderId)
+    const url = this.deleteUrlTemplateValue.replace('BOULDER_ID', boulderId) + (keep ? `?keep=${keep}` : '')
     const csrfToken = document.querySelector('meta[name="csrf-token"]')?.content
 
     fetch(url, {
@@ -835,19 +866,65 @@ export default class extends Controller {
     })
       .then(r => r.json())
       .then(data => {
+        if (data.needs_choice) {
+          if (this.selectedBoulderId == boulderId) this.openDeletePanel(data)
+          return
+        }
         if (data.error) { this.showToast(data.error, true); return }
 
+        if (this.selectedBoulderId == boulderId) this.deselect()
         this.bouldersGeoJSON.features = this.bouldersGeoJSON.features.filter(
           f => f.properties.boulderId != boulderId
         )
         this.map.getSource('boulders').setData(this.bouldersGeoJSON)
+        if (data.relisted) this.addToUnplaced(data.relisted)
 
         this.updateCount(this.bouldersGeoJSON.features.length)
         this.renderBoulderList()
-        this.deselect()
-        this.showToast(`Boulder #${boulderId} deleted`)
+        this.showToast(data.relisted
+          ? `Outline deleted. ${data.relisted.name} is back on the list to draw`
+          : `Boulder #${boulderId} deleted`)
       })
       .catch(() => this.showToast('Network error — not deleted', true))
+  }
+
+  // Takes the name off the selected outline, which stays: the name and its problems go back
+  // on the list, ready to give to another outline
+  detachName() {
+    if (!this.selectedBoulderId) return
+    const boulderId = this.selectedBoulderId
+    const url = this.detachUrlTemplateValue.replace('BOULDER_ID', boulderId)
+    const csrfToken = document.querySelector('meta[name="csrf-token"]')?.content
+
+    fetch(url, {
+      method: 'PATCH',
+      headers: { 'Accept': 'application/json', 'X-CSRF-Token': csrfToken },
+    })
+      .then(r => r.json())
+      .then(data => {
+        if (data.error) { this.showToast(data.error, true); return }
+        this.addToUnplaced(data.relisted)
+        const feature = this.bouldersGeoJSON.features.find(f => f.properties.boulderId == boulderId)
+        if (feature) {
+          feature.properties.name = null
+          this.map.getSource('boulders').setData(this.bouldersGeoJSON) // its label
+        }
+        this.renderBoulderList()
+        if (this.selectedBoulderId == boulderId) {
+          this.fillNameField(boulderId)
+          this.closeDeletePanel()
+          this.showSelectedStatus()
+        }
+        const { name, problems } = data.relisted
+        this.showToast(`${name} is back on the list with ${problems} problem${problems === 1 ? '' : 's'}: select another outline to give it the name`)
+      })
+      .catch(() => this.showToast('Network error — not changed', true))
+  }
+
+  // Puts a boulder back on the "Not on the map yet" list
+  addToUnplaced(listed) {
+    this.unplaced = [...this.unplaced.filter(u => u.id !== listed.id), listed].sort((a, b) => a.name.localeCompare(b.name))
+    this.renderUnplaced()
   }
 
   // Hide the selected boulder (outline and problems) from the public site, or bring it back
@@ -954,6 +1031,7 @@ export default class extends Controller {
   fillNameField(boulderId) {
     const feature = this.bouldersGeoJSON.features.find(f => f.properties.boulderId == boulderId)
     this.nameInputTarget.value = feature?.properties.name || ''
+    this.detachBtnTarget.classList.toggle('hidden', !feature?.properties.name)
     this.renderNameOptions()
   }
 
@@ -990,9 +1068,12 @@ export default class extends Controller {
   // Renaming an outline that already has a listed name's problems to another listed name
   // asks first (the server replies 409 with needs_choice): swap the names, putting the old
   // one back on the list with its problems, or merge both lots of problems onto this outline.
+  // Clearing the box is the same as "Take name off this outline", so its problems aren't left behind.
   saveName(event, merge = null) {
     event?.preventDefault()
     if (!this.selectedBoulderId) return
+    const current = this.bouldersGeoJSON.features.find(f => f.properties.boulderId == this.selectedBoulderId)?.properties.name
+    if (current && !this.nameInputTarget.value.trim()) return this.detachName()
     const boulderId = this.selectedBoulderId
     const url = this.updateUrlTemplateValue.replace('BOULDER_ID', boulderId)
     const csrfToken = document.querySelector('meta[name="csrf-token"]')?.content
@@ -1015,10 +1096,7 @@ export default class extends Controller {
           return
         }
         if (data.error) { this.showToast(data.error, true); return }
-        if (data.relisted) {
-          this.unplaced = [...this.unplaced, data.relisted].sort((a, b) => a.name.localeCompare(b.name))
-          this.renderUnplaced()
-        }
+        if (data.relisted) this.addToUnplaced(data.relisted)
         const feature = this.bouldersGeoJSON.features.find(f => f.properties.boulderId == boulderId)
         if (feature) {
           feature.properties.name = data.name || null

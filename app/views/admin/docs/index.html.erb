@@ -339,6 +339,7 @@ Unnamed Slab,,slab,false,,,,</pre>
         <p class="font-medium text-gray-800">Naming outlines (boulder editor)</p>
         <ul class="list-disc list-inside space-y-1">
           <li>Select an outline and click one of the listed names shown under <strong>Name</strong> (type to narrow the list), or type a new name and press Enter. Picking a listed name that isn't drawn yet gives the outline that boulder's problems</li>
+          <li>Name on the wrong outline? Select it and click <strong>Take name off this outline</strong>: the outline stays, and the name goes back on the list with its problems. Then select the right outline and click the name. Problems with an estimated position move onto it; ones placed by hand don't</li>
           <li>Picked the wrong listed name? Choosing a second one asks first: <strong>OK</strong> swaps (the old name goes back on the list with its problems); <strong>Cancel</strong> then offers to merge both lots of problems instead. Workbench photo ties follow the name</li>
           <li><strong>Not on the map yet</strong> in the sidebar lists names still to draw: click one, then draw its outline. <strong>+ Add a boulder name</strong> adds one that isn't listed</li>
           <li><strong>Pin</strong> by a name gives it a pin (an approximate position to draw from later), without a map file: paste a position from a phone or web map (<em>50.603153, -3.675835</em>) or an 8-figure grid reference (<em>SX 7123 8234</em>), tap <strong>Use my location</strong> at the rock (you're asked first if it's worse than 20 m), or <strong>Click the map</strong>. Drag a blue pin to move it. Pins over 3 km from the rest of the crag are refused; drawn boulders don't get pins. Unlocated problems on the boulder are estimated round the pin and follow it</li>
@@ -551,7 +552,7 @@ rails import:problems FOLDER=/path/to/haytor</pre>
         <p class="font-medium text-gray-800">Deleting a boulder</p>
         <ol class="list-decimal list-inside space-y-1">
           <li>Click the polygon to select it</li>
-          <li>Click <strong>Delete boulder</strong> and confirm</li>
+          <li>Click <strong>Delete boulder</strong>. If it has a name, choose <strong>Delete outline, keep name and problems</strong> (they go back on the "Not on the map yet" list) or <strong>Delete the name too</strong> (its problems are left on no boulder)</li>
         </ol>
 
         <p class="font-medium text-gray-800">Council aerials</p>

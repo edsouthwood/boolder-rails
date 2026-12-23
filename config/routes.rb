@@ -57,6 +57,7 @@ Rails.application.routes.draw do
       patch :hull, on: :member
       patch :rename, on: :member
       patch :pin, on: :member
+      patch :detach_name, on: :member
     end
     resources :circuits
     resources :imports do
