@@ -29,6 +29,7 @@
       <li><a href="#problem-description" class="hover:underline">Problem Description</a></li>
       <li><a href="#topos" class="hover:underline">Topos and Line Drawing</a></li>
       <li><a href="#circuits" class="hover:underline">Circuits</a></li>
+      <li><a href="#map-tap-list" class="hover:underline">Tapping Where Problems Overlap</a></li>
       <li><a href="#pois" class="hover:underline">POIs and Routes</a></li>
       <li><a href="#contributions" class="hover:underline">Contributions</a></li>
       <li><a href="#guest-articles" class="hover:underline">Guest Articles</a></li>
@@ -732,6 +733,19 @@ rails import:problems FOLDER=/path/to/haytor</pre>
           <li>Circuit details (colour, risk) — super admin only</li>
           <li>Circuit membership is set per-problem via the problem edit form</li>
           <li>Circuits filter the map and appear on area pages</li>
+        </ul>
+      </div>
+    </section>
+
+    <%# Overlapping dots on the public map %>
+    <section id="map-tap-list">
+      <%= render "admin/docs/section_header", title: "Tapping Where Problems Overlap" %>
+      <div class="prose-content text-sm text-gray-700 space-y-4">
+        <p>Where a boulder has lots of variations and link-ups (The Wave at Bonehill), the map's dots sit on top of each other. Tapping there lists <strong>every problem under your finger</strong>, easiest first, with a link to the whole boulder ("All 31 problems on The Wave") on the area's boulders page. A dot on its own shows just that problem.</p>
+        <ul class="list-disc list-inside space-y-1 text-gray-600">
+          <li>There's nothing to set up. Don't nudge pins apart to make them easier to tap: put them where the problem starts</li>
+          <li>A problem only gets the boulder link if it's assigned to a boulder</li>
+          <li>The grade filter applies: filtered-out problems aren't listed</li>
         </ul>
       </div>
     </section>
