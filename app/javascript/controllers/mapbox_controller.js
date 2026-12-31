@@ -3,7 +3,8 @@
 
 import { Controller } from '@hotwired/stimulus'
 import {
-  addMapLayers, approachPopupHtml, GROUP_SPLIT_ZOOM, parkingPopupHtml,
+  addMapLayers, approachPopupHtml, boulderNameFilter, crowdedBoulders, crowdMarkers, crowdProblems,
+  GROUP_SPLIT_ZOOM, parkingPopupHtml, problemDotFilter,
   problemLinkHtml, problemListPopupHtml, problemsUnderTap, TAP_RADIUS
 } from 'map_layers'
 
@@ -88,6 +89,10 @@ export default class extends Controller {
       }
     });
 
+    this.crowds = []         // crowded boulders, drawn as one marker each
+    this.shownGrades = null  // stored grades passing the filter; null: no filter
+    this.revealId = null     // a problem that gets its dot even on a crowded boulder
+
     this.setupClickEvents()
 
     this.displayGrades = this.gradeGroupsValue.map(([grade]) => grade)
@@ -124,12 +129,46 @@ export default class extends Controller {
 
   addLayers() {
     addMapLayers(this.map, {
-      mapDataSource: this.hasMapDataSourceValue ? this.mapDataSourceValue : null,
+      mapDataSource: this.hasMapDataSourceValue ? { type: 'FeatureCollection', features: [] } : null,
       areaLabelsSource: this.hasAreaLabelsSourceValue ? this.areaLabelsSourceValue : null,
       contributeSource: this.contributeSourceValue,
       contribute: this.contributeValue,
       gradeColors: this.gradeColorsValue,
     })
+    if (this.hasMapDataSourceValue) this.loadMapData()
+  }
+
+  // Fetched here rather than by MapLibre, to work out the crowded boulders before anything draws
+  async loadMapData() {
+    const map = this.map
+    let data = this.mapDataSourceValue // if the fetch fails, MapLibre has its own go: plain dots
+    try {
+      const response = await fetch(this.mapDataSourceValue)
+      if (!response.ok) throw new Error(`map data: ${response.status}`)
+      data = await response.json()
+      this.crowds = crowdedBoulders(data.features)
+    } catch (error) {
+      console.warn(error)
+    }
+    if (!this.element.isConnected) return // left the page meanwhile: the map is gone
+    this.drawProblems()
+    map.getSource('problems').setData(data)
+  }
+
+  // Dots, crowded boulders' markers and boulder names, for the current filter
+  drawProblems() {
+    if (!this.map.getSource('crowds')) return
+    const dots = problemDotFilter(this.crowds, this.shownGrades, this.revealId)
+    this.map.setFilter('problems', dots)
+    this.map.setFilter('problems-texts', dots)
+    this.map.setFilter('boulder-names', boulderNameFilter(this.crowds))
+    this.map.getSource('crowds').setData(crowdMarkers(this.crowds, this.shownGrades))
+  }
+
+  // Give this problem its own dot, so a popup pointing at it isn't pointing at bare rock
+  reveal(id) {
+    this.revealId = Number(id)
+    this.drawProblems()
   }
 
   centerMap() {
@@ -194,6 +233,7 @@ export default class extends Controller {
   }
 
   showProblem(problem) {
+    this.reveal(problem.id)
     this.map.flyTo({
       center: [problem.lon, problem.lat],
       zoom: 20,
@@ -224,6 +264,7 @@ export default class extends Controller {
       )
       if(!feature) return null
       return {
+        id: feature.properties.id,
         lon: feature.geometry.coordinates[0],
         lat: feature.geometry.coordinates[1],
         name: feature.properties.name,
@@ -255,21 +296,20 @@ export default class extends Controller {
   setupClickEvents() {
     this.pointerOn('problems')
     this.map.on('click', 'problems', (e) => {
+      if (this.crowdAt(e.point)) return // the marker on top wins
       // Dots overlap where a boulder has many variations: list them all, not just the top one
       const { x, y } = e.point
       const nearby = this.map.queryRenderedFeatures(
         [[x - TAP_RADIUS, y - TAP_RADIUS], [x + TAP_RADIUS, y + TAP_RADIUS]], { layers: ['problems'] })
       const problems = problemsUnderTap(e.features, nearby, e.point, lngLat => this.map.project(lngLat), this.allGrades)
-      const html = problems.length === 1
-        ? this.problemPopupHtml(problems[0], this.displayName(problems[0]))
-        : problemListPopupHtml(problems, {
-          viewportHash: this.viewportHash(),
-          palette: this.gradeColorsValue,
-          nameFor: problem => this.displayName(problem),
-        })
-      const popup = this.openPopup(e.features[0].geometry.coordinates.slice(), html)
-      this.stampReturnView(popup)
-      if (problems.length > 1) this.panToShow(popup)
+      this.openProblems(e.features[0].geometry.coordinates.slice(), problems)
+    })
+
+    this.pointerOn('crowds')
+    this.map.on('click', 'crowds', (e) => {
+      const { boulderPath } = e.features[0].properties
+      const crowd = this.crowds.find(crowd => crowd.boulderPath === boulderPath)
+      if (crowd) this.openProblems(crowd.coordinates.slice(), crowdProblems(crowd, this.shownGrades, this.allGrades))
     })
 
     // Contribute mode: a dot per group of problems that need mapping
@@ -292,7 +332,7 @@ export default class extends Controller {
     this.pointerOn('approaches-hit')
     this.map.on('click', 'approaches-hit', (e) => {
       // A problem or parking point on top of the line wins
-      if (this.map.queryRenderedFeatures(e.point, { layers: ['problems', 'pois'] }).length) return
+      if (this.map.queryRenderedFeatures(e.point, { layers: ['problems', 'crowds', 'pois'] }).length) return
       this.openPopup([e.lngLat.lng, e.lngLat.lat], approachPopupHtml(e.features[0].properties))
     })
 
@@ -309,6 +349,24 @@ export default class extends Controller {
       this.pointerOn(layer, when)
       this.map.on('click', layer, (e) => { if (when()) flyToArea(e) })
     }
+  }
+
+  crowdAt(point) {
+    return this.map.getLayer('crowds') && this.map.queryRenderedFeatures(point, { layers: ['crowds'] }).length > 0
+  }
+
+  // One problem's popup, or a list of several
+  openProblems(coordinates, problems) {
+    const html = problems.length === 1
+      ? this.problemPopupHtml(problems[0], this.displayName(problems[0]))
+      : problemListPopupHtml(problems, {
+        viewportHash: this.viewportHash(),
+        palette: this.gradeColorsValue,
+        nameFor: problem => this.displayName(problem),
+      })
+    const popup = this.openPopup(coordinates, html)
+    this.stampReturnView(popup)
+    if (problems.length > 1) this.panToShow(popup)
   }
 
   // Pointer cursor over a layer (or layers), only while `when()` holds
@@ -390,8 +448,8 @@ export default class extends Controller {
       grades = this.allGrades
     }
 
-    this.applyLayerFilter('problems', grades)
-    this.applyLayerFilter('problems-texts', grades)
+    this.shownGrades = grades
+    this.drawProblems()
   }
 
   // Stored grades of every display grade passing the test
@@ -409,19 +467,8 @@ export default class extends Controller {
       item.checked = false
     })
 
-    this.applyLayerFilter('problems', this.allGrades)
-    this.applyLayerFilter('problems-texts', this.allGrades)
-  }
-
-  applyLayerFilter(layer, grades) {
-    if(!this.map.getLayer(layer)) return;
-    this.map.setFilter(layer, [
-      'match',
-      ['get', 'grade'],
-      grades,
-      true,
-      false
-    ]);
+    this.shownGrades = null
+    this.drawProblems()
   }
 
   didSelectGradeMin() {
@@ -444,6 +491,7 @@ export default class extends Controller {
   // =========================================================
 
   gotoproblem(event) {
+    this.reveal(event.detail.id)
     this.map.flyTo({
       center: [event.detail.lon, event.detail.lat],
       zoom: 20,

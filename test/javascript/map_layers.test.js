@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test"
-import { addMapLayers, approachPopupHtml, areaVisibilityFilter, CRAG_HULL_FILTER, GROUP_HULL_FILTER, GROUP_HULL_MAX_ZOOM, GROUP_HULL_MIN_ZOOM, GROUP_SPLIT_ZOOM, POINT_ONLY, shapeShownExpression, gradeColorExpression, gradeStrokeExpression, gradeTextColorExpression, parkingPopupHtml, PARKING_FILTER, PROBLEM_POINT_FILTER, problemLinkHtml, problemListPopupHtml, problemsUnderTap, TAP_RADIUS } from "map_layers"
+import { addMapLayers, approachPopupHtml, areaVisibilityFilter, boulderNameFilter, crowdedBoulders, CROWDED_GAP, CROWDED_MIN_PROBLEMS, crowdMarkers, crowdProblems, problemDotFilter, CRAG_HULL_FILTER, GROUP_HULL_FILTER, GROUP_HULL_MAX_ZOOM, GROUP_HULL_MIN_ZOOM, GROUP_SPLIT_ZOOM, POINT_ONLY, shapeShownExpression, gradeColorExpression, gradeStrokeExpression, gradeTextColorExpression, parkingPopupHtml, PARKING_FILTER, PROBLEM_POINT_FILTER, problemLinkHtml, problemListPopupHtml, problemsUnderTap, TAP_RADIUS } from "map_layers"
 
 const palette = { colors: [["#FFFFFF", ["3", "4"]], ["#00AA00", ["5"]]], unknown: "#999", outline: "#555" }
 
@@ -225,5 +225,58 @@ describe("tapping overlapping problems", () => {
   test("names are escaped", () => {
     expect(problemLinkHtml({ path: "/1", grade: "5" }, "<img src=x>", "1/2/3")).toContain("&lt;img src=x&gt;")
     expect(popup([{ id: 1, name: "A", path: "/1", ...wave, onBoulder: "<img src=x>" }]).querySelector("img")).toBeNull()
+  })
+})
+
+describe("crowded boulders", () => {
+  const METRE = 1 / 111_200 // of latitude
+  const boulder = (n, gap, { id = 50, first = 1, name = "The Wave" } = {}) => Array.from({ length: n }, (_, i) => ({
+    type: "Feature",
+    geometry: { type: "Point", coordinates: [-3.79, 50.58 + i * gap * METRE] },
+    properties: { id: first + i, name: `P${i}`, grade: i % 2 ? "5" : "7a", boulderPath: `/b#boulder-${id}`, onBoulder: name },
+  }))
+  const tight = CROWDED_GAP / 2
+
+  test("needs both many problems and dots that touch", () => {
+    expect(crowdedBoulders(boulder(CROWDED_MIN_PROBLEMS, tight)).length).toBe(1)
+    expect(crowdedBoulders(boulder(CROWDED_MIN_PROBLEMS - 1, tight))).toEqual([])
+    expect(crowdedBoulders(boulder(30, CROWDED_GAP * 2))).toEqual([])
+  })
+
+  test("outlines, parking and problems saved without a boulder are ignored", () => {
+    const bare = boulder(12, tight).map(f => ({ ...f, properties: { id: f.properties.id } }))
+    const parking = boulder(12, tight).map(f => ({ ...f, properties: { ...f.properties, kind: "parking" } }))
+    const outline = { type: "Feature", geometry: { type: "Polygon", coordinates: [] }, properties: { boulderId: 50 } }
+    expect(crowdedBoulders([...bare, ...parking, outline])).toEqual([])
+  })
+
+  test("one misplaced pin doesn't move the marker", () => {
+    const dots = boulder(11, tight)
+    const before = crowdedBoulders(dots)[0].coordinates
+    dots[10].geometry.coordinates = [-3.70, 50.60]
+    expect(crowdedBoulders(dots)[0].coordinates).toEqual(before)
+  })
+
+  test("the count and the list follow the grade filter, and no matches means no marker", () => {
+    const crowds = crowdedBoulders(boulder(11, tight))
+    const counts = grades => crowdMarkers(crowds, grades).features.map(f => f.properties.count)
+    expect(counts(null)).toEqual([11])
+    expect(counts(["5"])).toEqual([5])
+    expect(counts(["3"])).toEqual([])
+    expect(crowdProblems(crowds[0], null, ["5", "7a"]).map(p => p.grade)).toEqual([...Array(5).fill("5"), ...Array(6).fill("7a")])
+  })
+
+  test("its dots are hidden, except one someone asked to see", () => {
+    const crowds = crowdedBoulders(boulder(10, tight))
+    const hidden = filter => filter.at(-1)[1][2][1]
+    expect(hidden(problemDotFilter(crowds, null))).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10])
+    expect(hidden(problemDotFilter(crowds, null, 3))).not.toContain(3)
+    expect(problemDotFilter([], null)).toEqual(PROBLEM_POINT_FILTER)
+    expect(problemDotFilter([], ["5"])).toContainEqual(["match", ["get", "grade"], ["5"], true, false])
+  })
+
+  test("its outline's name goes, since the marker has it; an unnamed one changes nothing", () => {
+    expect(boulderNameFilter(crowdedBoulders(boulder(10, tight))).at(-1)).toEqual(["!", ["in", ["get", "boulderId"], ["literal", [50]]]])
+    expect(boulderNameFilter(crowdedBoulders(boulder(10, tight, { name: null })))).toEqual(boulderNameFilter([]))
   })
 })
