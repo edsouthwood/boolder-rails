@@ -33,6 +33,9 @@ gem "bugsnag"
 # open-data export use it directly); benchmark goes in 4.0 (mini_magick loads it).
 gem "csv"
 gem "benchmark"
+# Ruby 3.4 bundles psych 5.2.2, which has security holes the gem scan can't see
+# unless psych is listed here. Drop this once Ruby bundles 5.5.4 or later.
+gem "psych", ">= 5.5.4"
 gem "kaminari"
 gem "httparty"
 gem "colorize"
