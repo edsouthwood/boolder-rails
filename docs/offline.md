@@ -62,7 +62,9 @@ In order (first match wins), GET only:
 5. `/assets/*`: cache-first into `map-v1` (fingerprinted, so a URL never changes meaning).
 6. `/map-data.geojson`, `/area-labels.geojson`: network-first, else cached, else an empty FeatureCollection.
    Map-data holds problems, boulder outlines, parking points (`kind: "parking"`, since
-   OFFLINE_FORMAT 6) and suggested approach lines (`kind: "approach"`, since 7). Only problems carry `name`/`path`/`id`, which offline search and the report
+   OFFLINE_FORMAT 6) and suggested approach lines (`kind: "approach"`, since 7).
+   A problem on a boulder also carries `onBoulder`, `boulderPath` and `boulderProblemCount` (since 8),
+   for the popup that lists overlapping dots; without them the popup just has no boulder link. Only problems carry `name`/`path`/`id`, which offline search and the report
    form read; anything else added to map-data must stay off those keys.
 7. `/proxy/topos/*`: cache-first into `topos-v1`.
 8. Active Storage proxy URLs: cache-first into `images-v1`.

@@ -1852,6 +1852,15 @@ photos, problem pages and map files are actually present. Each area is marked
 **Complete** or **Incomplete** (incomplete = re-save it from the area page). If offline
 mode ever misbehaves in the field, a screenshot of this page is the bug report.
 
+### Tapping where problems overlap
+
+Where a boulder has lots of variations and link-ups (The Wave at Bonehill), the dots sit on top
+of each other. Tapping there lists **every problem under your finger**, easiest first, with a
+link to the whole boulder ("All 31 problems on The Wave") on the area's boulders page. A dot on
+its own shows just that problem. The grade filter applies: filtered-out problems aren't listed.
+There's nothing to set up, so don't nudge pins apart to make them easier to tap: put them where
+the problem starts. A problem only gets the boulder link if it's assigned to a boulder.
+
 ### Returning to the map
 
 Tapping a problem on the map opens its page **in the same tab**, and the page then offers

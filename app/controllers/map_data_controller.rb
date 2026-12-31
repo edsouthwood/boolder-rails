@@ -2,7 +2,7 @@ class MapDataController < ApplicationController
   def index
     factory = RGeo::GeoJSON::EntityFactory.instance
 
-    problems = Problem.shown.with_location.joins(:area).includes(:area).where(areas: { published: true })
+    problems = Problem.shown.with_location.joins(:area).includes(:area, :boulder).where(areas: { published: true })
     boulders = Boulder.placed.shown.joins(:area).where(areas: { published: true })
 
     # Optionally scope to a single area (used by the contribution location picker) to keep
@@ -11,6 +11,9 @@ class MapDataController < ApplicationController
       problems = problems.where(area_id: params[:area_id])
       boulders = boulders.where(area_id: params[:area_id])
     end
+
+    # As the boulders page counts them: problems with a location (map popups link there)
+    boulder_counts = problems.map(&:boulder_id).tally
 
     problem_features = problems.map do |problem|
       # Circuit fields are dropped when the problem has no circuit rather than sent
@@ -33,6 +36,7 @@ class MapDataController < ApplicationController
         # For offline search results ("Bonehill" next to the problem name).
         area_name: problem.area.name,
         **circuit,
+        **boulder_link(problem, boulder_counts),
         # Canonical problem page URL — lets the map link directly (no redirect hop) so the
         # page works offline from the pre-downloaded cache.
         path: helpers.problem_friendly_path(problem)
@@ -56,6 +60,18 @@ class MapDataController < ApplicationController
   end
 
   private
+
+  # What the popup for overlapping problems needs to link to their boulder. Not boulderId /
+  # boulderName, which mark the outlines.
+  def boulder_link(problem, counts)
+    return {} unless problem.boulder
+
+    {
+      onBoulder: problem.boulder.name.presence,
+      boulderPath: area_boulders_path(problem.area, anchor: "boulder-#{problem.boulder_id}"),
+      boulderProblemCount: counts[problem.boulder_id]
+    }.compact
+  end
 
   # One point per parking spot serving a published crag, and a line per suggested approach.
   # `kind` keeps them off the problem layers (map_layers.js), and they carry no `name`, `id`

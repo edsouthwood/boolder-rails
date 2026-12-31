@@ -105,4 +105,29 @@ class MapDataControllerTest < ActionDispatch::IntegrationTest
     assert_equal "LineString", lines.first.dig("geometry", "type")
     assert_equal({ "kind" => "approach", "areaName" => "A", "minutes" => 5, "transport" => "walking" }, lines.first["properties"])
   end
+
+  test "a problem carries its boulder's page and how many problems that page lists" do
+    @boulder_a.update!(name: "The Wave")
+    on = 2.times.map { |i| create_problem("On #{i}", boulder: @boulder_a) }
+    create_problem("Hidden", boulder: @boulder_a, hidden: true)
+    @area_a.problems.create!(name: "No location", grade: "5", steepness: "wall", boulder: @boulder_a)
+    off = create_problem("Off", location: FACTORY.point(-4.01, 50.49))
+
+    get map_data_url(format: :geojson)
+    props = JSON.parse(response.body)["features"].map { |f| f["properties"] }.index_by { |p| p["id"] }
+
+    link = props[on.first.id]
+    assert_equal "The Wave", link["onBoulder"]
+    assert_equal "/dartmoor/map-data-a/boulders#boulder-#{@boulder_a.id}", link["boulderPath"]
+    assert_equal 2, link["boulderProblemCount"]
+    assert_nil link["boulderId"], "not `boulderId`, which marks an outline"
+    %w[onBoulder boulderPath boulderProblemCount].each { |key| assert_not props[off.id].key?(key) }
+
+    get area_boulders_url(@area_a)
+    assert_select "details#boulder-#{@boulder_a.id}", text: /2 problems/
+  end
+
+  def create_problem(name, location: FACTORY.point(-3.9995, 50.5005), **attributes)
+    @area_a.problems.create!(name: name, grade: "5", steepness: "wall", location: location, **attributes)
+  end
 end

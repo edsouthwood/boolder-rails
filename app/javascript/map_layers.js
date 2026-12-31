@@ -103,6 +103,57 @@ export function approachPopupHtml(props) {
   ].join("")
 }
 
+// How far from a tap (in pixels) a problem's dot can be and still count as under the finger
+export const TAP_RADIUS = 14
+
+// The problems a tap could have meant: the dots it hit, plus any centred within TAP_RADIUS.
+// hits and nearby are rendered features (nearby from a box around the tap, so it can hold
+// dots that are too far off, and the same dot twice from neighbouring tiles). Easiest first
+// (gradeOrder: stored grades in order), ungraded last. point: { x, y }; project: lngLat → { x, y }
+export function problemsUnderTap(hits, nearby, point, project, gradeOrder = []) {
+  const close = nearby.filter(feature => {
+    const { x, y } = project(feature.geometry.coordinates)
+    return Math.hypot(x - point.x, y - point.y) <= TAP_RADIUS
+  })
+  const byId = new Map([...hits, ...close].map(feature => [feature.properties.id, feature.properties]))
+  const rank = problem => {
+    const index = gradeOrder.indexOf(problem.grade)
+    return index === -1 ? gradeOrder.length : index
+  }
+  return [...byId.values()].sort((a, b) => rank(a) - rank(b) || String(a.name ?? "").localeCompare(String(b.name ?? "")))
+}
+
+// One problem in a map popup: a link to its page, carrying the map view (viewportHash) so the
+// page can offer "Back to the map", then its grade
+export function problemLinkHtml(problem, name, viewportHash) {
+  const path = escapeHtml(problem.path)
+  return `<a href="${path}#map=${escapeHtml(viewportHash)}" data-problem-path="${path}">${escapeHtml(name)}</a>` +
+         `<span class="text-gray-400 ml-1">${escapeHtml((problem.grade || "").toUpperCase())}</span>`
+}
+
+function gradeDotHtml(grade, palette) {
+  const color = (palette.colors || []).find(([, grades]) => grades.includes(grade))?.[0] || palette.unknown || "#878A8D"
+  const outline = color.toUpperCase() === "#FFFFFF" ? `;box-shadow:inset 0 0 0 1px ${palette.outline || "#888"}` : ""
+  return `<span class="inline-block h-3 w-3 shrink-0 rounded-full" style="background-color:${color}${outline}" aria-hidden="true"></span>`
+}
+
+// Popup for a tap on several overlapping problems: all of them, then a link to each boulder
+// they're on (its section of the area's boulders page). A boulder whose problems are all in
+// the list already still gets its link: that's where the photos are.
+export function problemListPopupHtml(problems, { viewportHash, palette, nameFor = problem => problem.name }) {
+  const rows = problems.map(problem =>
+    `<li class="flex items-center gap-2 py-1.5">${gradeDotHtml(problem.grade, palette || {})}<span>${problemLinkHtml(problem, nameFor(problem), viewportHash)}</span></li>`)
+  const boulders = new Map(problems.filter(problem => problem.boulderPath).map(problem => [problem.boulderPath, problem]))
+  const links = [...boulders.values()].map(({ boulderPath, onBoulder, boulderProblemCount: count }) => {
+    const problemsOn = count === 1 ? "1 problem" : `All ${Number(count)} problems`
+    return `<div class="py-1"><a href="${escapeHtml(boulderPath)}">${problemsOn} on ${onBoulder ? escapeHtml(onBoulder) : "this boulder"}</a></div>`
+  })
+  // max-h-52 is six and a half rows, so a cut-off row shows there's more to scroll to
+  return `<div class="font-semibold">${problems.length} problems here</div>` +
+         `<ul class="mt-1 max-h-52 overflow-y-auto overscroll-contain pr-2">${rows.join("")}</ul>` +
+         (links.length ? `<div class="mt-1 border-t border-gray-200 pt-1">${links.join("")}</div>` : "")
+}
+
 // options: { mapDataSource, areaLabelsSource, contributeSource, contribute, gradeColors }
 export function addMapLayers(map, options) {
   const palette = options.gradeColors

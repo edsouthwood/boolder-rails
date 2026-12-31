@@ -219,7 +219,8 @@ class Area < ApplicationRecord
   # 5: the area's boulders page is saved too.
   # 6: map-data carries parking points.
   # 7: map-data carries suggested approach lines.
-  OFFLINE_FORMAT = 7
+  # 8: map-data problems carry their boulder's page (the popup for overlapping dots).
+  OFFLINE_FORMAT = 8
 
   # Literal (non-interpolated) "latest change + row count" expressions per table.
   OFFLINE_VERSION_LATEST = {
