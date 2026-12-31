@@ -128,10 +128,10 @@ function easiestFirst(problems, gradeOrder) {
 }
 
 // A boulder is crowded when it has this many problems and they're packed so tightly that a
-// typical dot touches its neighbour (metres) even at zoom 20. Count alone isn't enough: some
+// typical dot touches, or all but touches, its neighbour (metres) even at zoom 20. Count alone isn't enough: some
 // "boulders" are 60 m slopes whose 25 dots are easy to tell apart.
 export const CROWDED_MIN_PROBLEMS = 10
-export const CROWDED_GAP = 0.65
+export const CROWDED_GAP = 0.75
 
 const median = values => [...values].sort((a, b) => a - b)[Math.floor(values.length / 2)]
 
