@@ -1,6 +1,6 @@
 class Admin::BouldersController < Admin::BaseController
   before_action :set_area_from_slug, only: [ :index, :editor, :create, :placeholders, :listed ]
-  before_action :set_boulder,        only: [ :update, :destroy, :visibility, :hull, :rename, :pin, :detach_name ]
+  before_action :set_boulder,        only: [ :update, :destroy, :visibility, :hull, :rename, :pin, :rock, :detach_name ]
   before_action -> { require_area_access((@area || @boulder.area).slug) }
 
   # Which boulders still need photos or lines (most urgent first)
@@ -120,6 +120,16 @@ class Admin::BouldersController < Admin::BaseController
     @boulder.update!(ignore_for_area_hull: ActiveModel::Type::Boolean.new.cast(params[:ignore]))
     flash[:notice] = "#{@boulder.display_name} #{@boulder.ignore_for_area_hull ? "left out of" : "back in"} the crag's outline on the map"
     redirect_to url_from(params[:return_to]) || admin_area_boulders_path(area_slug: @boulder.area.slug)
+  end
+
+  # Which other outlines are faces of the same rock (Boulder#set_rock!). Answers with the
+  # area's rocks, since joining one can bring others along.
+  def rock
+    others = @boulder.area.boulders.find(Array(params[:with]))
+    @boulder.set_rock!(others)
+    render json: { ok: true, rocks: @boulder.area.boulders.where.not(rock_id: nil).pluck(:id, :rock_id).to_h }
+  rescue ArgumentError, ActiveRecord::RecordNotFound, ActiveRecord::RecordInvalid => e
+    render json: { error: e.message }, status: :unprocessable_entity
   end
 
   # Rename from the Boulders list: drawn outlines and listed names not on the map yet alike.

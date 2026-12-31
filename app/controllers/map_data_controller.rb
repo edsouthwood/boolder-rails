@@ -46,9 +46,16 @@ class MapDataController < ApplicationController
     end
 
     # boulderName, not name: offline search reads `name` off every feature
+    # An outline with a rockId is one face of a rock: the map draws the rock's joined-up shape
+    # (kind "rock") in its place, and keeps the face for its name
+    rock_shapes = Boulder.rock_shapes(boulders)
+    rock_ids = rock_shapes.map(&:first).to_set
     boulder_features = boulders.map do |boulder|
-      factory.feature(boulder.polygon, boulder.id, { boulderId: boulder.id, boulderName: boulder.name }.compact)
+      factory.feature(boulder.polygon, boulder.id, {
+        boulderId: boulder.id, boulderName: boulder.name, rockId: (boulder.rock_id if rock_ids.include?(boulder.rock_id))
+      }.compact)
     end
+    boulder_features += rock_shapes.map.with_index { |(_, shape), i| factory.feature(shape, "rock-#{i}", { kind: "rock" }) }
 
     feature_collection = factory.feature_collection(problem_features + boulder_features + parking_features(factory))
 

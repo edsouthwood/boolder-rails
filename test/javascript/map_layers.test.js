@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test"
-import { addMapLayers, approachPopupHtml, areaVisibilityFilter, boulderNameFilter, crowdedBoulders, CROWDED_GAP, CROWDED_MIN_PROBLEMS, crowdMarkers, crowdProblems, problemDotFilter, CRAG_HULL_FILTER, GROUP_HULL_FILTER, GROUP_HULL_MAX_ZOOM, GROUP_HULL_MIN_ZOOM, GROUP_SPLIT_ZOOM, POINT_ONLY, shapeShownExpression, gradeColorExpression, gradeStrokeExpression, gradeTextColorExpression, parkingPopupHtml, PARKING_FILTER, PROBLEM_POINT_FILTER, problemLinkHtml, problemListPopupHtml, problemsUnderTap, TAP_RADIUS } from "map_layers"
+import { addMapLayers, approachPopupHtml, areaVisibilityFilter, boulderNameFilter, crowdedBoulders, CROWDED_GAP, CROWDED_MIN_PROBLEMS, crowdMarkers, crowdProblems, problemDotFilter, CRAG_HULL_FILTER, GROUP_HULL_FILTER, GROUP_HULL_MAX_ZOOM, GROUP_HULL_MIN_ZOOM, GROUP_SPLIT_ZOOM, POINT_ONLY, shapeShownExpression, gradeColorExpression, gradeStrokeExpression, gradeTextColorExpression, OUTLINE_FILTER, parkingPopupHtml, PARKING_FILTER, PROBLEM_POINT_FILTER, problemLinkHtml, problemListPopupHtml, problemsUnderTap, TAP_RADIUS } from "map_layers"
 
 const palette = { colors: [["#FFFFFF", ["3", "4"]], ["#00AA00", ["5"]]], unknown: "#999", outline: "#555" }
 
@@ -279,4 +279,9 @@ describe("crowded boulders", () => {
     expect(boulderNameFilter(crowdedBoulders(boulder(10, tight))).at(-1)).toEqual(["!", ["in", ["get", "boulderId"], ["literal", [50]]]])
     expect(boulderNameFilter(crowdedBoulders(boulder(10, tight, { name: null })))).toEqual(boulderNameFilter([]))
   })
+})
+
+test("a rock's faces aren't outlined, only its joined-up shape, but they keep their names", () => {
+  expect(OUTLINE_FILTER).toContainEqual(["!", ["has", "rockId"]])
+  expect(JSON.stringify(boulderNameFilter([]))).not.toContain("rockId")
 })

@@ -51,6 +51,8 @@ class Boulder < ApplicationRecord
   PLACEHOLDER_METRES = 3
   PLACEHOLDER_CORNERS = 8
 
+  before_save -> { self.rock_id = nil }, if: -> { polygon.nil? }
+
   after_save -> { Boulder.recompute_topos_later(boulder_ids: [ id ]) }, if: :saved_change_to_polygon?
   after_save :claim_problems_on_outline, if: :saved_change_to_polygon?
   after_save :estimate_problem_locations, if: -> { saved_change_to_polygon? || saved_change_to_location? }
@@ -61,6 +63,47 @@ class Boulder < ApplicationRecord
 
   def placed?
     polygon.present?
+  end
+
+  # Gaps between the pieces of one rock up to twice this are drawn as solid rock
+  ROCK_GAP_METRES = 0.4
+
+  # Big rocks are split into an outline per face, each a boulder with its own name, problems
+  # and photos. Faces sharing a rock_id are drawn joined up on the public map.
+  # Makes this boulder's rock exactly itself plus the given outlines. An outline that's newly
+  # added brings the rest of its own rock along.
+  def set_rock!(others)
+    others = others.to_a - [ self ]
+    raise ArgumentError, "only outlines on the map can be part of a rock" unless [ self, *others ].all?(&:placed?)
+    raise ArgumentError, "boulders are in different areas" if others.any? { |other| other.area_id != area_id }
+
+    transaction do
+      joining = others.filter_map(&:rock_id).uniq - [ rock_id ]
+      members = ([ self ] + others + area.boulders.where(rock_id: joining).to_a).uniq
+      leaving = rock_id ? area.boulders.where(rock_id: rock_id).where.not(id: members).to_a : []
+      # One face left behind isn't a group, nor is this one on its own
+      key = members.many? ? rock_id || SecureRandom.uuid : nil
+      members.each { |boulder| boulder.update!(rock_id: key) }
+      leaving.each { |boulder| boulder.update!(rock_id: nil) }
+    end
+  end
+
+  # The joined-up shapes of the rocks these boulders are faces of: [[rock_id, polygon]].
+  # Growing then shrinking the shape closes the gaps between faces; pieces further apart
+  # than that stay separate shapes.
+  def self.rock_shapes(boulders)
+    faces = boulders.select(&:rock_id).group_by(&:rock_id).select { |_, pieces| pieces.many? }.values.flatten
+    return [] if faces.empty?
+
+    sql = sanitize_sql_array([ <<~SQL.squish, { ids: faces.map(&:id), gap: ROCK_GAP_METRES } ])
+      WITH joined AS (
+        SELECT rock_id, ST_Buffer(ST_Buffer(
+          ST_Union(ST_MakeValid(ST_Transform(polygon::geometry, 27700))), :gap, 'join=mitre'), -:gap, 'join=mitre') AS shape
+        FROM boulders WHERE id IN (:ids) GROUP BY rock_id
+      )
+      SELECT rock_id, ST_AsText(ST_Transform((ST_Dump(ST_CollectionExtract(shape, 3))).geom, 4326)) FROM joined ORDER BY rock_id
+    SQL
+    connection.select_rows(sql).map { |rock_id, wkt| [ rock_id, FACTORY.parse_wkt(wkt) ] }
   end
 
   # An octagon around a point, for a boulder known only by its map pin

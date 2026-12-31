@@ -52,14 +52,14 @@ export default class extends Controller {
       type: 'fill',
       source: 'area-data',
       paint: { 'fill-color': '#888', 'fill-opacity': 0.65 },
-      filter: ['match', ['geometry-type'], ['Polygon'], true, false],
+      filter: ['all', ['match', ['geometry-type'], ['Polygon'], true, false], ['!', ['has', 'rockId']]], // see OUTLINE_FILTER
     })
     this.map.addLayer({
       id: 'boulders-outline',
       type: 'line',
       source: 'area-data',
       paint: { 'line-color': '#555', 'line-width': 1.5 },
-      filter: ['match', ['geometry-type'], ['Polygon'], true, false],
+      filter: ['all', ['match', ['geometry-type'], ['Polygon'], true, false], ['!', ['has', 'rockId']]], // see OUTLINE_FILTER
     })
   }
 
