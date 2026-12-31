@@ -116,11 +116,91 @@ export function problemsUnderTap(hits, nearby, point, project, gradeOrder = []) 
     return Math.hypot(x - point.x, y - point.y) <= TAP_RADIUS
   })
   const byId = new Map([...hits, ...close].map(feature => [feature.properties.id, feature.properties]))
+  return easiestFirst([...byId.values()], gradeOrder)
+}
+
+function easiestFirst(problems, gradeOrder) {
   const rank = problem => {
     const index = gradeOrder.indexOf(problem.grade)
     return index === -1 ? gradeOrder.length : index
   }
-  return [...byId.values()].sort((a, b) => rank(a) - rank(b) || String(a.name ?? "").localeCompare(String(b.name ?? "")))
+  return [...problems].sort((a, b) => rank(a) - rank(b) || String(a.name ?? "").localeCompare(String(b.name ?? "")))
+}
+
+// A boulder is crowded when it has this many problems and they're packed so tightly that a
+// typical dot touches, or all but touches, its neighbour (metres) even at zoom 20. Count alone isn't enough: some
+// "boulders" are 60 m slopes whose 25 dots are easy to tell apart.
+export const CROWDED_MIN_PROBLEMS = 10
+export const CROWDED_GAP = 0.75
+
+const median = values => [...values].sort((a, b) => a - b)[Math.floor(values.length / 2)]
+
+function metresBetween([lonA, latA], [lonB, latB]) {
+  const perDegree = 111_200
+  return Math.hypot((lonA - lonB) * perDegree * Math.cos(latA * Math.PI / 180), (latA - latB) * perDegree)
+}
+
+// The boulders whose dots give way to one marker with a count: { boulderPath, name,
+// coordinates, problems }. Works on map-data features; problems saved offline before they
+// carried a boulderPath just keep their dots. The marker sits at the middle of the problems
+// (median, so one misplaced pin doesn't drag it), which is the side people climb on.
+export function crowdedBoulders(features) {
+  const byBoulder = new Map()
+  for (const feature of features) {
+    const { boulderPath, kind } = feature.properties || {}
+    if (feature.geometry?.type !== "Point" || kind || !boulderPath) continue
+    if (!byBoulder.has(boulderPath)) byBoulder.set(boulderPath, [])
+    byBoulder.get(boulderPath).push(feature)
+  }
+  return [...byBoulder].flatMap(([boulderPath, dots]) => {
+    if (dots.length < CROWDED_MIN_PROBLEMS) return []
+    const points = dots.map(dot => dot.geometry.coordinates)
+    const gaps = points.map((a, i) => Math.min(...points.filter((_, j) => j !== i).map(b => metresBetween(a, b))))
+    if (median(gaps) >= CROWDED_GAP) return []
+    return [{
+      boulderPath,
+      name: dots[0].properties.onBoulder,
+      coordinates: [median(points.map(([lon]) => lon)), median(points.map(([, lat]) => lat))],
+      problems: dots.map(dot => dot.properties),
+    }]
+  })
+}
+
+// A crowded boulder's problems that pass the grade filter (grades: null for no filter)
+export function crowdProblems(crowd, grades, gradeOrder = []) {
+  return easiestFirst(crowd.problems.filter(problem => !grades || grades.includes(problem.grade)), gradeOrder)
+}
+
+// GeoJSON for the markers. The count follows the grade filter; no matches, no marker.
+export function crowdMarkers(crowds, grades) {
+  const features = crowds.flatMap(crowd => {
+    const count = crowdProblems(crowd, grades).length
+    if (!count) return []
+    return [{
+      type: "Feature",
+      geometry: { type: "Point", coordinates: crowd.coordinates },
+      properties: { boulderPath: crowd.boulderPath, count, label: crowd.name || "" },
+    }]
+  })
+  return { type: "FeatureCollection", features }
+}
+
+// Which problems get their own dot: those passing the grade filter and not behind a marker.
+// revealId: a problem someone asked to see (search, "See on the map"), shown regardless
+export function problemDotFilter(crowds, grades, revealId = null) {
+  const hidden = crowds.flatMap(crowd => crowd.problems.map(problem => problem.id)).filter(id => id !== revealId)
+  const filter = [...PROBLEM_POINT_FILTER]
+  if (grades) filter.push(["match", ["get", "grade"], grades, true, false])
+  if (hidden.length) filter.push(["!", ["in", ["get", "id"], ["literal", hidden]]])
+  return filter
+}
+
+const BOULDER_NAME_FILTER = ['all', ['match', ['geometry-type'], ['Polygon'], true, false], ['has', 'boulderName']]
+
+// A crowded boulder's marker carries its name, so its outline doesn't repeat it
+export function boulderNameFilter(crowds) {
+  const ids = crowds.filter(crowd => crowd.name).map(crowd => Number(crowd.boulderPath.match(/#boulder-(\d+)$/)?.[1])).filter(Boolean)
+  return ids.length ? [...BOULDER_NAME_FILTER, ["!", ["in", ["get", "boulderId"], ["literal", ids]]]] : BOULDER_NAME_FILTER
 }
 
 // One problem in a map popup: a link to its page, carrying the map view (viewportHash) so the
@@ -225,7 +305,7 @@ export function addMapLayers(map, options) {
       'type': 'symbol',
       'source': 'problems',
       'minzoom': 18,
-      'filter': ['all', ['match', ['geometry-type'], ['Polygon'], true, false], ['has', 'boulderName']],
+      'filter': BOULDER_NAME_FILTER,
       'layout': {
         'text-field': ['get', 'boulderName'],
         'text-font': ['Noto Sans Bold'],
@@ -324,6 +404,55 @@ export function addMapLayers(map, options) {
     filter: PROBLEM_POINT_FILTER,
   });
   } // end problems block
+
+  // CROWDED BOULDERS: one marker with a count in place of their dots (crowdMarkers)
+  if (options.mapDataSource) {
+    map.addSource('crowds', { type: 'geojson', data: crowdMarkers([], null) });
+    map.addLayer({
+      'id': 'crowds',
+      'type': 'circle',
+      'source': 'crowds',
+      'minzoom': 15,
+      'paint': {
+        'circle-radius': ['interpolate', ['linear'], ['zoom'], 15, 6, 17, 9, 18, 13, 22, 20],
+        'circle-color': '#fff',
+        'circle-stroke-color': '#33393D',
+        'circle-stroke-width': ['interpolate', ['linear'], ['zoom'], 15, 1, 17, 1.5, 18, 3],
+      },
+    });
+    map.addLayer({
+      'id': 'crowds-counts',
+      'type': 'symbol',
+      'source': 'crowds',
+      'minzoom': 15,
+      'layout': {
+        'text-allow-overlap': true,
+        'text-font': ['Noto Sans Bold'],
+        'text-field': ['to-string', ['get', 'count']],
+        'text-size': ['interpolate', ['linear'], ['zoom'], 15, 8, 17, 10, 18, 13, 22, 20],
+      },
+      'paint': { 'text-color': '#33393D' },
+    });
+    map.addLayer({
+      'id': 'crowds-names',
+      'type': 'symbol',
+      'source': 'crowds',
+      'minzoom': 18,
+      'layout': {
+        'text-font': ['Noto Sans Bold'],
+        'text-field': ['get', 'label'],
+        'text-size': ['interpolate', ['linear'], ['zoom'], 18, 11, 21, 14],
+        'text-max-width': 8,
+        'text-variable-anchor': ['bottom', 'top'],
+        'text-radial-offset': 1.8,
+      },
+      'paint': {
+        'text-color': '#222',
+        'text-halo-color': '#fff',
+        'text-halo-width': 1.5,
+      },
+    });
+  }
 
   // PARKING (from map-data, so offline saves carry it too)
   if (options.mapDataSource) {

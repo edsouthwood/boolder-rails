@@ -1858,6 +1858,11 @@ Where a boulder has lots of variations and link-ups (The Wave at Bonehill), the 
 of each other. Tapping there lists **every problem under your finger**, easiest first, with a
 link to the whole boulder ("All 31 problems on The Wave") on the area's boulders page. A dot on
 its own shows just that problem. The grade filter applies: filtered-out problems aren't listed.
+On the **most crowded boulders** the dots are replaced by one round marker with the number of
+problems. Tap it for the full list. The number follows the grade filter. A boulder gets a marker
+by itself when it has 10 or more problems and most of their pins are within about 75 cm of
+another; other boulders keep their dots.
+
 There's nothing to set up, so don't nudge pins apart to make them easier to tap: put them where
 the problem starts. A problem only gets the boulder link if it's assigned to a boulder.
 
