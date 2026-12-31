@@ -1052,6 +1052,19 @@ Edges that cross are drawn **thick red** while you draw or edit, and the status 
 
 An edited outline whose edges cross each other (a "bow-tie") isn't saved: a red ring marks the crossing, so move or remove a corner there and save again. A few older outlines and some LiDAR shapes have small crossings like this; you'll only meet them when you next edit one. New outlines (drawn or from LiDAR) aren't checked, so **Add all** never stops on one.
 
+### Splitting a big rock into faces
+
+To group problems by face, draw an outline per face and give each its own name. Each is a
+boulder of its own: name, problem list, photos and map marker. Then select one and, under **Same
+rock as**, tick the others. It saves straight away, and the faces of the selected rock show in
+violet.
+
+The public map draws the ticked outlines as one solid rock, closing gaps of up to about 80 cm,
+and keeps each face's name and markers. Outlines within 2 m are offered. Ticking a face of
+another rock brings the rest of that rock with it. Untick a face to take it off.
+
+Leave a real gap unticked if people can walk through it.
+
 ### Deleting a boulder
 
 1. Click the polygon to select it

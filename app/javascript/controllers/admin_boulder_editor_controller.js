@@ -1,11 +1,14 @@
 import { Controller } from '@hotwired/stimulus'
-import { insertionIndex, crossingEdges } from 'polygon_geometry'
+import { insertionIndex, crossingEdges, ringGapMetres } from 'polygon_geometry'
 
 // States: 'idle' | 'drawing' | 'selected'
 
 export default class extends Controller {
   // A phone location less accurate than this asks before it's saved as a pin
   static PIN_ACCURACY_METRES = 20
+
+  // Outlines this close to the selected one are offered as faces of the same rock
+  static ROCK_NEAR_METRES = 2
 
   static targets = [
     'mapContainer', 'drawBtn', 'drawingActions', 'selectedActions',
@@ -14,7 +17,7 @@ export default class extends Controller {
     'suggestBtn', 'suggestStatus', 'useLidarBtn', 'addAllBtn',
     'nameInput', 'nameOptions', 'nameOptionsBox', 'unplacedSection', 'unplacedList', 'unplacedHint', 'placeholdersBtn',
     'pinPanel', 'pinName', 'pinInput', 'pinHereBtn', 'pinStatus', 'pinRemoveBtn', 'newNameInput', 'newNameAtInput',
-    'hideBtn', 'hiddenNote', 'removePointBtn', 'detachBtn',
+    'hideBtn', 'hiddenNote', 'removePointBtn', 'detachBtn', 'rockBox', 'rockList',
     'deleteBtn', 'deletePanel', 'deleteQuestion', 'deleteKeepBtn', 'deleteAllBtn',
     'imageInput', 'imageChooseBtn', 'imageControls', 'imageOpacity', 'imageAdjustBtn',
     'imageFindBtn', 'imageFindStatus', 'imageAddAllBtn', 'imageGap', 'imageInk',
@@ -29,6 +32,7 @@ export default class extends Controller {
     deleteUrlTemplate: String,
     detachUrlTemplate: String,
     visibilityUrlTemplate: String,
+    rockUrlTemplate: String,
     bounds: Object,
     maptilerKey: String,
     azureKey: String,
@@ -163,6 +167,8 @@ export default class extends Controller {
           'case',
           ['boolean', ['feature-state', 'selected'], false],
           '#3b82f6', // blue when selected
+          ['boolean', ['feature-state', 'sameRock'], false],
+          '#8b5cf6', // violet: a face of the same rock as the selected one
           ['boolean', ['get', 'hidden'], false],
           '#f59e0b', // amber when hidden from the public site
           '#888888'  // grey otherwise
@@ -519,6 +525,7 @@ export default class extends Controller {
     this.setStatus(`${this.labelFor(boulderId)} selected`)
     this.fillNameField(boulderId)
     this.renderHiddenState(boulderId)
+    this.renderRock(boulderId)
 
     // Find the feature and place draggable vertex markers
     const feature = this.bouldersGeoJSON.features.find(
@@ -758,6 +765,7 @@ export default class extends Controller {
         this.map.getSource('boulders').setData(this.bouldersGeoJSON)
       }
       this.map.setFeatureState({ source: 'boulders', id: this.selectedBoulderId }, { selected: false })
+      this.colourRock(null)
       this.selectedBoulderId = null
     }
     this.originalRing = null
@@ -960,6 +968,61 @@ export default class extends Controller {
     const hidden = !!this.bouldersGeoJSON.features.find(f => f.properties.boulderId == boulderId)?.properties.hidden
     if (this.hasHideBtnTarget) this.hideBtnTarget.textContent = hidden ? 'Show on the public site again' : 'Hide boulder from the public site'
     if (this.hasHiddenNoteTarget) this.hiddenNoteTarget.classList.toggle('hidden', !hidden)
+  }
+
+  // ─── Faces of one rock ───────────────────────────────────────────────────────
+
+  // Tick boxes for the outlines next to the selected one, plus any already on its rock
+  renderRock(boulderId) {
+    const selected = this.bouldersGeoJSON.features.find(f => f.properties.boulderId == boulderId)
+    if (!selected) return
+    const { rockId } = selected.properties
+    const onRock = f => !!rockId && f.properties.rockId === rockId
+    const ring = selected.geometry.coordinates[0]
+    const offered = this.bouldersGeoJSON.features.filter(f => f !== selected &&
+      (onRock(f) || ringGapMetres(ring, f.geometry.coordinates[0]) <= this.constructor.ROCK_NEAR_METRES))
+
+    this.rockListTarget.replaceChildren(...offered.map(f => {
+      const label = this.element_('label', 'flex items-center gap-2 py-0.5 text-sm text-gray-700')
+      const box = this.element_('input', 'rounded border-gray-300')
+      box.type = 'checkbox'
+      box.value = f.properties.boulderId
+      box.checked = onRock(f)
+      box.dataset.action = 'change->admin-boulder-editor#saveRock'
+      label.append(box, this.labelFor(f.properties.boulderId))
+      return label
+    }))
+    this.rockBoxTarget.classList.toggle('hidden', offered.length === 0)
+    this.colourRock(rockId)
+  }
+
+  colourRock(rockId) {
+    this.bouldersGeoJSON.features.forEach(f => {
+      this.map.setFeatureState({ source: 'boulders', id: f.properties.boulderId }, { sameRock: !!rockId && f.properties.rockId === rockId })
+    })
+  }
+
+  // Saves straight away, like hiding: no need for Save changes
+  saveRock() {
+    const boulderId = this.selectedBoulderId
+    if (!boulderId) return
+    const boxes = [...this.rockListTarget.querySelectorAll('input')]
+    const ids = boxes.filter(box => box.checked).map(box => Number(box.value))
+    boxes.forEach(box => { box.disabled = true }) // one save at a time
+
+    fetch(this.rockUrlTemplateValue.replace('BOULDER_ID', boulderId), {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json', 'Accept': 'application/json', 'X-CSRF-Token': document.querySelector('meta[name="csrf-token"]')?.content },
+      body: JSON.stringify({ with: ids }),
+    })
+      .then(r => r.json())
+      .then(data => {
+        if (data.error) { this.showToast(data.error, true); return }
+        this.bouldersGeoJSON.features.forEach(f => { f.properties.rockId = data.rocks[f.properties.boulderId] || null })
+        this.showToast(ids.length ? 'Saved: drawn as one rock on the public map' : `${this.labelFor(boulderId)} is a separate rock again`)
+      })
+      .catch(() => this.showToast('Network error — not changed', true))
+      .finally(() => { if (this.selectedBoulderId == boulderId) this.renderRock(boulderId) })
   }
 
   // ─── Sidebar ─────────────────────────────────────────────────────────────────

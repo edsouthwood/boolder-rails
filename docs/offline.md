@@ -63,6 +63,9 @@ In order (first match wins), GET only:
 6. `/map-data.geojson`, `/area-labels.geojson`: network-first, else cached, else an empty FeatureCollection.
    Map-data holds problems, boulder outlines, parking points (`kind: "parking"`, since
    OFFLINE_FORMAT 6) and suggested approach lines (`kind: "approach"`, since 7).
+   Outlines that are faces of one rock carry a shared `rockId` and aren't drawn; the rock's
+   joined-up shape comes as a polygon with `kind: "rock"`. Older saves have neither and draw the
+   faces, so `OFFLINE_FORMAT` didn't change (grouping outlines marks the area out of date anyway).
    A problem on a boulder also carries `onBoulder`, `boulderPath` and `boulderProblemCount` (since 8),
    for the popup that lists overlapping dots; without them the popup just has no boulder link. Only problems carry `name`/`path`/`id`, which offline search and the report
    form read; anything else added to map-data must stay off those keys.

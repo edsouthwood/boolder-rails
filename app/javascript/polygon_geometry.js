@@ -49,3 +49,21 @@ function segmentsCross(a, b, c, d) {
 function side(a, b, p) {
   return (b[0] - a[0]) * (p[1] - a[1]) - (b[1] - a[1]) * (p[0] - a[0])
 }
+
+// Roughly how many metres apart two outlines ([lng, lat] rings) are at their nearest: the
+// smallest distance from a corner of one to an edge of the other. 0 where they touch; for
+// overlapping outlines it can be a little over 0, which is fine for "are these neighbours?"
+export function ringGapMetres(a, b) {
+  const lat = a[0][1] * Math.PI / 180
+  const flat = ([lng, latitude]) => [(lng - a[0][0]) * 111_320 * Math.cos(lat), (latitude - a[0][1]) * 111_320]
+  const [ringA, ringB] = [a.map(flat), b.map(flat)]
+  const toEdges = (points, ring) => Math.min(...points.flatMap(p => ring.map((q, i) => pointToEdge(p, q, ring[(i + 1) % ring.length]))))
+  return Math.min(toEdges(ringA, ringB), toEdges(ringB, ringA))
+}
+
+function pointToEdge([px, py], [ax, ay], [bx, by]) {
+  const [dx, dy] = [bx - ax, by - ay]
+  const length = dx * dx + dy * dy
+  const t = length ? Math.max(0, Math.min(1, ((px - ax) * dx + (py - ay) * dy) / length)) : 0
+  return Math.hypot(px - ax - t * dx, py - ay - t * dy)
+}

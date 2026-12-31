@@ -19,6 +19,7 @@
   data-admin-boulder-editor-delete-url-template-value="<%= admin_boulder_path('BOULDER_ID') %>"
   data-admin-boulder-editor-detach-url-template-value="<%= detach_name_admin_boulder_path('BOULDER_ID') %>"
   data-admin-boulder-editor-visibility-url-template-value="<%= visibility_admin_boulder_path('BOULDER_ID') %>"
+  data-admin-boulder-editor-rock-url-template-value="<%= rock_admin_boulder_path('BOULDER_ID') %>"
   data-admin-boulder-editor-bounds-value="<%= @area.serialized_bounds.to_json %>"
   data-admin-boulder-editor-maptiler-key-value="<%= @maptiler_key %>"
   data-admin-boulder-editor-azure-key-value="<%= @azure_maps_key %>"
@@ -107,6 +108,11 @@
           >
             Save changes
           </button>
+          <fieldset data-admin-boulder-editor-target="rockBox" class="hidden rounded border border-gray-200 p-2">
+            <legend class="px-1 text-xs font-medium text-gray-700">Same rock as</legend>
+            <p class="text-xs text-gray-500">Tick the outlines that are faces of the same rock. The public map draws them as one shape; each keeps its name, problems and photos.</p>
+            <div data-admin-boulder-editor-target="rockList" class="mt-1 max-h-40 overflow-y-auto"></div>
+          </fieldset>
           <button
             data-action="click->admin-boulder-editor#toggleHidden"
             data-admin-boulder-editor-target="hideBtn"

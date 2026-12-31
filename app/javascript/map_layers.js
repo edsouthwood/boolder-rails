@@ -195,6 +195,10 @@ export function problemDotFilter(crowds, grades, revealId = null) {
   return filter
 }
 
+// Outlines to draw. A face of a bigger rock (rockId) isn't: the rock's joined-up shape
+// (kind "rock") is in the data as well. Faces still give their names.
+export const OUTLINE_FILTER = ['all', ['match', ['geometry-type'], ['Polygon'], true, false], ['!', ['has', 'rockId']]]
+
 const BOULDER_NAME_FILTER = ['all', ['match', ['geometry-type'], ['Polygon'], true, false], ['has', 'boulderName']]
 
 // A crowded boulder's marker carries its name, so its outline doesn't repeat it
@@ -283,7 +287,7 @@ export function addMapLayers(map, options) {
         'fill-color': '#888',
         'fill-opacity': 1,
       },
-      filter: ['match', ['geometry-type'], ['Polygon'], true, false],
+      filter: OUTLINE_FILTER,
     });
 
     map.addLayer({
@@ -295,7 +299,7 @@ export function addMapLayers(map, options) {
         'line-color': '#555',
         'line-width': 1.5,
       },
-      filter: ['match', ['geometry-type'], ['Polygon'], true, false],
+      filter: OUTLINE_FILTER,
     });
 
     // Boulder names when zoomed right in. Added below the problem layers, so problem grade
